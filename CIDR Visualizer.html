@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>/24 Subnet Visualizer</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #111;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 20px;
+    }
+    canvas {
+      background: #181818;
+      border-radius: 50%;
+      margin-top: 10px;
+    }
+    .controls {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      align-items: center;
+    }
+    input {
+      padding: 0.3rem 0.5rem;
+      border-radius: 0.3rem;
+      border: 1px solid #555;
+      background: #222;
+      color: #eee;
+      width: 120px;
+      text-align: center;
+    }
+    button {
+      padding: 0.3rem 0.7rem;
+      border-radius: 0.3rem;
+      border: 1px solid #555;
+      background: #333;
+      color: #eee;
+      cursor: pointer;
+    }
+    button:hover { background: #444; }
+    .legend {
+      margin-top: 1rem;
+      max-width: 700px;
+      font-size: 0.9rem;
+    }
+    .legend-item {
+      margin-bottom: 0.4rem;
+      padding: 0.3rem;
+      background: #222;
+      border-radius: 4px;
+      line-height: 1.4rem;
+    }
+    .color-box {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      margin-right: 0.4rem;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>/24 Subnet Pie Chart</h1>
+
+  <div class="controls">
+    <span>Start Address:</span>
+    <input id="startAddr" value="192.168.1.0">
+
+    <span>Prefix:</span>
+    <input id="cidrInput" value="/26">
+
+    <button id="applyBtn">Apply</button>
+  </div>
+
+  <canvas id="pieCanvas" width="450" height="450"></canvas>
+  <div class="legend" id="legend"></div>
+
+  <script>
+    const canvas = document.getElementById("pieCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const startAddrInput = document.getElementById("startAddr");
+    const cidrInput = document.getElementById("cidrInput");
+    const applyBtn = document.getElementById("applyBtn");
+    const legendEl = document.getElementById("legend");
+
+    function ipToInt(ip) {
+      const p = ip.split(".").map(Number);
+      return (p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3];
+    }
+
+    function intToIp(n) {
+      return [
+        (n >>> 24) & 255,
+        (n >>> 16) & 255,
+        (n >>> 8) & 255,
+        n & 255
+      ].join(".");
+    }
+
+    function parsePrefix(str) {
+      str = str.trim();
+      if (str.startsWith("/")) str = str.slice(1);
+      return parseInt(str, 10);
+    }
+
+    function generateColors(count) {
+      const colors = [];
+      for (let i = 0; i < count; i++) {
+        const hue = (i * 360 / count) % 360;
+        colors.push(`hsl(${hue}, 70%, 50%)`);
+      }
+      return colors;
+    }
+
+    function drawPie() {
+      const startIP = startAddrInput.value.trim();
+      const prefix = parsePrefix(cidrInput.value);
+
+      if (!/^\d+\.\d+\.\d+\.\d+$/.test(startIP)) {
+        alert("Invalid starting IP");
+        return;
+      }
+      if (prefix < 24 || prefix > 32) {
+        alert("Prefix must be between /24 and /32");
+        return;
+      }
+
+      const baseInt = ipToInt(startIP);
+      const subnetSize = Math.pow(2, 32 - prefix);
+      const totalSize = 256; // /24 fixed
+      const numSubnets = totalSize / subnetSize;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      legendEl.innerHTML = "";
+
+      const colors = generateColors(numSubnets);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = 200;
+
+      let startAngle = -Math.PI / 2;
+
+      for (let i = 0; i < numSubnets; i++) {
+        const sliceAngle = (subnetSize / totalSize) * 2 * Math.PI;
+        const endAngle = startAngle + sliceAngle;
+
+        // Draw slice
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = colors[i];
+        ctx.fill();
+
+        // Subnet math
+        const netID = baseInt + i * subnetSize;
+        const usable = subnetSize <= 2 ? subnetSize : subnetSize - 2;
+        const firstUsable = subnetSize <= 2 ? netID : netID + 1;
+        const lastUsable = subnetSize <= 2 ? netID + subnetSize - 1 : netID + subnetSize - 2;
+        const broadcast = netID + subnetSize - 1;
+
+        // Label ONLY usable IP count
+        const midAngle = (startAngle + endAngle) / 2;
+        const lx = cx + Math.cos(midAngle) * (radius * 0.55);
+        const ly = cy + Math.sin(midAngle) * (radius * 0.55);
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 18px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(usable.toString(), lx, ly);
+
+        // Legend entry (full details)
+        const item = document.createElement("div");
+        item.className = "legend-item";
+
+        const box = document.createElement("span");
+        box.className = "color-box";
+        box.style.background = colors[i];
+
+        item.appendChild(box);
+        item.appendChild(document.createTextNode(
+          `Subnet #${i} — /${prefix}\n`
+        ));
+        item.appendChild(document.createElement("br"));
+        item.appendChild(document.createTextNode(
+          `Network ID: ${intToIp(netID)}`
+        ));
+        item.appendChild(document.createElement("br"));
+        item.appendChild(document.createTextNode(
+          `Usable Range: ${intToIp(firstUsable)} - ${intToIp(lastUsable)}`
+        ));
+        item.appendChild(document.createElement("br"));
+        item.appendChild(document.createTextNode(
+          `Broadcast: ${intToIp(broadcast)}`
+        ));
+
+        legendEl.appendChild(item);
+
+        startAngle = endAngle;
+      }
+    }
+
+    applyBtn.addEventListener("click", drawPie);
+    cidrInput.addEventListener("keydown", e => { if (e.key === "Enter") drawPie(); });
+    startAddrInput.addEventListener("keydown", e => { if (e.key === "Enter") drawPie(); });
+
+    drawPie();
+  </script>
+</body>
+</html>

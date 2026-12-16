@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeopardy Scoreboard</title>
+    <style>
+        body {
+            background-color: #001f3f;
+            color: #FFD700;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px #000;
+        }
+        .controls {
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        input[type="text"] {
+            padding: 15px;
+            font-size: 1.2em;
+            background-color: #001122;
+            color: #FFD700;
+            border: 2px solid #FFD700;
+            border-radius: 5px;
+            width: 250px;
+        }
+        input[type="text"]::placeholder {
+            color: #b39700;
+        }
+        button {
+            background-color: #FFD700;
+            color: #001f3f;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+            text-transform: uppercase;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #ffea00;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .player-card {
+            background-color: #003366;
+            color: #FFD700;
+            padding: 30px 10px;
+            border: 2px solid #FFD700;
+            border-radius: 4px;
+            text-shadow: 2px 2px 4px #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.1s;
+        }
+        .player-card:hover {
+            transform: scale(1.02);
+        }
+        .player-name {
+            font-size: 1.5em;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+        }
+        .player-score {
+            font-size: 3.5em;
+            font-weight: bold;
+            margin-bottom: 25px;
+        }
+        .score-controls {
+            display: flex;
+            gap: 10px;
+        }
+        .score-controls button {
+            padding: 10px 20px;
+            font-size: 1.2em;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Interactive Scoreboard</h1>
+    
+    <div class="controls">
+        <input type="text" id="playerNameInput" placeholder="Enter Player Name" onkeypress="handleKeyPress(event)">
+        <button onclick="addPlayer()">Add Player</button>
+    </div>
+
+    <div class="board" id="scoreboard">
+        <!-- Player cards will be populated here by JavaScript -->
+    </div>
+
+    <script>
+        const scoreboard = document.getElementById('scoreboard');
+        const playerNameInput = document.getElementById('playerNameInput');
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                addPlayer();
+            }
+        }
+
+        function addPlayer() {
+            const name = playerNameInput.value.trim();
+            if (name === "") {
+                alert("Please enter a valid player name.");
+                return;
+            }
+
+            // Create Player Card Container
+            const card = document.createElement('div');
+            card.className = 'player-card';
+
+            // Create Player Name Element
+            const nameElement = document.createElement('div');
+            nameElement.className = 'player-name';
+            nameElement.innerText = name;
+
+            // Create Player Score Element
+            const scoreElement = document.createElement('div');
+            scoreElement.className = 'player-score';
+            scoreElement.innerText = '0';
+
+            // Create Buttons Container
+            const buttonContainer = document.createElement('div');
+            buttonContainer.className = 'score-controls';
+
+            // Create -100 Button
+            const minusButton = document.createElement('button');
+            minusButton.innerText = '- 100';
+            minusButton.onclick = () => updateScore(scoreElement, -100);
+
+            // Create +100 Button
+            const plusButton = document.createElement('button');
+            plusButton.innerText = '+ 100';
+            plusButton.onclick = () => updateScore(scoreElement, 100);
+
+            // Append elements
+            buttonContainer.appendChild(minusButton);
+            buttonContainer.appendChild(plusButton);
+            
+            card.appendChild(nameElement);
+            card.appendChild(scoreElement);
+            card.appendChild(buttonContainer);
+
+            scoreboard.appendChild(card);
+
+            // Reset input
+            playerNameInput.value = '';
+            playerNameInput.focus();
+        }
+
+        function updateScore(scoreElement, changeAmount) {
+            let currentScore = parseInt(scoreElement.innerText, 10);
+            currentScore += changeAmount;
+            scoreElement.innerText = currentScore;
+        }
+    </script>
+</body>
+</html>

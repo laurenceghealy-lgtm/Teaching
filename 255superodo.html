@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Base-256 IPv4 Odometer</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #111;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .odometer, .binary, .decimal-total {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .odometer { font-size: 2.5rem; }
+    .binary { font-size: 1.2rem; color: #7fffd4; font-family: Consolas, monospace; }
+    .decimal-total { font-size: 1.8rem; color: #ffd27f; font-family: Consolas, monospace; }
+
+    .digit, .bindigit, .totaldigit {
+      padding: 0.4rem 0.8rem;
+      background: #222;
+      border-radius: 0.3rem;
+      min-width: 3.5rem;
+      text-align: center;
+      border: 1px solid #444;
+    }
+    .dot { font-size: 2.5rem; padding: 0 0.2rem; }
+    .bindot { font-size: 1.2rem; padding: 0 0.2rem; }
+
+    .controls {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    button {
+      padding: 0.4rem 0.8rem;
+      border-radius: 0.3rem;
+      border: 1px solid #555;
+      background: #333;
+      color: #eee;
+      cursor: pointer;
+    }
+    button:hover { background: #444; }
+
+    .set-start {
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+    input {
+      padding: 0.4rem;
+      border-radius: 0.3rem;
+      border: 1px solid #555;
+      background: #222;
+      color: #eee;
+      width: 150px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="odometer" id="odometer"></div>
+  <div class="binary" id="binary"></div>
+  <div class="decimal-total" id="decimalTotal"></div>
+
+  <div class="controls">
+    <button id="startBtn">Start</button>
+    <button id="fastBtn">Fast Forward</button>
+    <button id="stopBtn">Stop</button>
+    <button id="stepBtn">Step</button>
+    <button id="resetBtn">Reset</button>
+  </div>
+
+  <div class="set-start">
+    <input id="startInput" placeholder="e.g. 192.168.1.10">
+    <button id="applyStartBtn">Set Start</button>
+  </div>
+
+  <script>
+    const NUM_DIGITS = 4;
+    const BASE = 256;
+
+    const odometerEl = document.getElementById('odometer');
+    const binaryEl = document.getElementById('binary');
+    const decimalTotalEl = document.getElementById('decimalTotal');
+
+    const startBtn = document.getElementById('startBtn');
+    const fastBtn = document.getElementById('fastBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const stepBtn = document.getElementById('stepBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const startInput = document.getElementById('startInput');
+    const applyStartBtn = document.getElementById('applyStartBtn');
+
+    let digits = new Array(NUM_DIGITS).fill(0);
+    let timer = null;
+
+    // Build decimal IPv4 display
+    const digitEls = [];
+    for (let i = 0; i < NUM_DIGITS; i++) {
+      const span = document.createElement('div');
+      span.className = 'digit';
+      odometerEl.appendChild(span);
+      digitEls.push(span);
+
+      if (i < NUM_DIGITS - 1) {
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        dot.textContent = '.';
+        odometerEl.appendChild(dot);
+      }
+    }
+
+    // Build binary display
+    const binEls = [];
+    for (let i = 0; i < NUM_DIGITS; i++) {
+      const span = document.createElement('div');
+      span.className = 'bindigit';
+      binaryEl.appendChild(span);
+      binEls.push(span);
+
+      if (i < NUM_DIGITS - 1) {
+        const dot = document.createElement('div');
+        dot.className = 'bindot';
+        dot.textContent = '.';
+        binaryEl.appendChild(dot);
+      }
+    }
+
+    // Build decimal total odometer
+    const totalEl = document.createElement('div');
+    totalEl.className = 'totaldigit';
+    decimalTotalEl.appendChild(totalEl);
+
+    function computeTotal() {
+      return (
+        digits[0] * 256 * 256 * 256 +
+        digits[1] * 256 * 256 +
+        digits[2] * 256 +
+        digits[3]
+      );
+    }
+
+    function render() {
+      for (let i = 0; i < NUM_DIGITS; i++) {
+        digitEls[i].textContent = digits[i];
+        binEls[i].textContent = digits[i].toString(2).padStart(8, '0');
+      }
+
+      totalEl.textContent = computeTotal().toString();
+    }
+
+    function step() {
+      let idx = NUM_DIGITS - 1;
+      let carry = 1;
+
+      while (idx >= 0 && carry > 0) {
+        const sum = digits[idx] + carry;
+        if (sum >= BASE) {
+          digits[idx] = 0;
+          carry = 1;
+        } else {
+          digits[idx] = sum;
+          carry = 0;
+        }
+        idx--;
+      }
+
+      if (carry === 1) digits.fill(0);
+      render();
+    }
+
+    function start(speed = 200) {
+      stop();
+      timer = setInterval(step, speed);
+    }
+
+    function stop() {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    function reset() {
+      digits.fill(0);
+      render();
+    }
+
+    function applyStart() {
+      const parts = startInput.value.trim().split(".");
+      if (parts.length !== 4) return alert("Enter a valid IPv4 address.");
+
+      const nums = parts.map(n => parseInt(n, 10));
+      if (nums.some(n => isNaN(n) || n < 0 || n > 255)) {
+        return alert("Each octet must be 0–255.");
+      }
+
+      digits = nums;
+      render();
+    }
+
+    startBtn.addEventListener('click', () => start(200));
+    fastBtn.addEventListener('click', () => start(25));
+    stopBtn.addEventListener('click', stop);
+    stepBtn.addEventListener('click', step);
+    resetBtn.addEventListener('click', reset);
+    applyStartBtn.addEventListener('click', applyStart);
+
+    render();
+  </script>
+</body>
+</html>

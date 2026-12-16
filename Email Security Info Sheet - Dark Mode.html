@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Email Security Info Sheet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        dark: { 900: '#0d1117', 800: '#161b22', 700: '#1c2128', 600: '#21262d', 500: '#30363d', 400: '#484f58', 300: '#6e7681' },
+                        txt: { 100: '#f0f6fc', 200: '#e6edf3', 300: '#c9d1d9', 400: '#8b949e', 500: '#6e7681' },
+                        spf: { 50: '#0d1117', 100: '#1c2128', 200: '#1a2e1a', 500: '#3fb950', 600: '#2ea043', 700: '#238636', 800: '#196c2e' },
+                        dkim: { 50: '#0d1117', 100: '#1c2128', 200: '#1e1a2e', 500: '#a371f7', 600: '#8957e5', 700: '#7c3aed', 800: '#6e40c9' },
+                        dmarc: { 50: '#0d1117', 100: '#1c2128', 200: '#2e1e1a', 500: '#f0883e', 600: '#d47616', 700: '#bf8700', 800: '#9e6a03' },
+                        tls: { 50: '#0d1117', 100: '#1c2128', 200: '#1a1e2e', 500: '#58a6ff', 600: '#388bfd', 700: '#1f6feb', 800: '#1158c7' },
+                        smime: { 50: '#0d1117', 100: '#1c2128', 200: '#2e1a1a', 500: '#ff7b72', 600: '#f85149', 700: '#da3633', 800: '#b62324' },
+                        teal: { 50: '#0d1117', 100: '#1c2128', 500: '#39d353', 600: '#2ea043', 700: '#238636', 800: '#196c2e' },
+                    }
+                }
+            }
+        };
+    </script>
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+    <style>
+        :root {
+            --bg-base: #0d1117;
+            --bg-card: #161b22;
+            --bg-surface: #1c2128;
+            --bg-hover: #21262d;
+            --border: #30363d;
+            --txt-primary: #e6edf3;
+            --txt-secondary: #8b949e;
+            --txt-heading: #f0f6fc;
+            --spf: #3fb950;
+            --dkim: #a371f7;
+            --dmarc: #f0883e;
+            --tls: #58a6ff;
+            --smime: #ff7b72;
+            --teal: #39d353;
+            --code-bg: #0d1117;
+            --code-text: #79c0ff;
+        }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-base); color: var(--txt-primary); }
+
+        .nav-btn { transition: all 0.2s ease; color: var(--txt-secondary); }
+        .nav-btn:hover, .nav-btn.active { color: var(--txt-primary); background: rgba(255,255,255,0.06); }
+        .nav-btn.active { border-bottom: 2px solid var(--tls); }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            transition: box-shadow 0.2s;
+        }
+        .card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+
+        .accent-left { border-left: 4px solid; }
+
+        .exam-tip { overflow: hidden; max-height: 0; transition: max-height 0.35s ease, padding 0.35s ease; padding: 0 16px; }
+        .exam-tip.open { max-height: 300px; padding: 12px 16px; }
+
+        .flashcard-answer { display: none; }
+        .flashcard-answer.show { display: block; }
+
+        .step-flow { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
+        .step-box { flex: 1; min-width: 140px; padding: 12px 14px; position: relative; background: var(--bg-surface); border: 1px solid var(--border); }
+        .step-box:not(:last-child)::after {
+            content: '→'; position: absolute; right: -12px; top: 50%; transform: translateY(-50%);
+            font-size: 20px; font-weight: 700; z-index: 2; color: var(--txt-secondary);
+        }
+
+        .protocol-pill { cursor: default; position: relative; }
+        .protocol-pill .tooltip-text {
+            visibility: hidden; opacity: 0; position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%);
+            background: var(--bg-surface); color: var(--txt-primary); padding: 6px 12px; border-radius: 8px; font-size: 12px;
+            white-space: nowrap; transition: opacity 0.2s; z-index: 10; pointer-events: none;
+            border: 1px solid var(--border);
+        }
+        .protocol-pill .tooltip-text::after {
+            content: ''; position: absolute; top: 100%; left: 50%; margin-left: -5px;
+            border-width: 5px; border-style: solid; border-color: var(--bg-surface) transparent transparent transparent;
+        }
+        .protocol-pill:hover .tooltip-text { visibility: visible; opacity: 1; }
+
+        .comparison-table tr:hover td { background: var(--bg-hover); }
+        .comparison-table th { background: var(--bg-surface); color: var(--txt-secondary); }
+
+        .flow-diagram { display: flex; align-items: center; gap: 0; flex-wrap: wrap; justify-content: center; }
+        .flow-node { padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; min-width: 100px; }
+        .flow-arrow { font-size: 22px; color: var(--txt-secondary); padding: 0 4px; font-weight: 700; }
+
+        .dns-block {
+            background: var(--code-bg);
+            color: var(--code-text);
+            border: 1px solid var(--border);
+        }
+
+        @media print {
+            body { background: #fff !important; color: #1e293b !important; font-size: 10pt; }
+            .no-print { display: none !important; }
+            .card { box-shadow: none !important; border: 1px solid #e2e8f0; break-inside: avoid; background: #fff !important; }
+            nav { position: static !important; }
+            .exam-tip { max-height: none !important; padding: 12px 16px !important; display: block !important; }
+            .flashcard-answer { display: block !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            section { break-inside: avoid; }
+            .protocol-pill .tooltip-text { display: none !important; }
+        }
+
+        @media (max-width: 640px) {
+            .step-box:not(:last-child)::after { display: none; }
+            .step-flow { flex-direction: column; gap: 8px; }
+            .flow-diagram { flex-direction: column; }
+            .flow-arrow { transform: rotate(90deg); }
+        }
+    </style>
+</head>
+<body data-id="0" class="min-h-screen">
+    <app-icon data-id="1" hidden data-icon="shield" data-palette="Blue"></app-icon>
+
+    <!-- Sticky Nav -->
+    <nav data-id="2" id="main-nav-abc1" class="sticky top-0 z-50 no-print" style="background:#0d1117; border-bottom: 1px solid #30363d;">
+        <div data-id="3" class="max-w-7xl mx-auto px-4">
+            <!-- Desktop Nav -->
+            <div data-id="4" class="hidden md:flex items-center gap-1 overflow-x-auto py-1" id="desktop-nav-bc23">
+                <button data-id="5" class="nav-btn text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap" data-target="overview">Overview</button>
+                <button data-id="6" class="nav-btn text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap" data-target="spf">SPF</button>
+                <button data-id="7" class="nav-btn text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap" data-target="dkim">DKIM</button>
+                <button data-id="8" class="nav-btn text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap" data-target="dmarc">DMARC</button>
+                <button data-id="9" class="nav-btn text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap" data-target="tls">TLS</button>
+                <button data-id="10" class="nav-btn text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap" data-target="smime">S/MIME</button>
+                <button data-id="11" class="nav-btn text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap" data-target="interact">How They Interact</button>
+                <button data-id="12" class="nav-btn text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap" data-target="compare">TLS vs S/MIME</button>
+                <button data-id="13" class="nav-btn text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap" data-target="quiz">Quiz</button>
+            </div>
+            <!-- Mobile Nav -->
+            <div data-id="14" class="md:hidden flex items-center justify-between py-2">
+                <span data-id="15" class="text-white font-bold text-sm">📧 Email Security</span>
+                <button data-id="16" id="mobile-menu-btn-cd34" class="p-2 text-white"><i data-id="17" data-lucide="menu" class="w-6 h-6"></i></button>
+            </div>
+        </div>
+        <!-- Mobile Menu Overlay -->
+        <div data-id="18" id="mobile-menu-de45" class="hidden fixed inset-0 z-50 flex flex-col p-5" style="background:#0d1117;">
+            <button data-id="19" id="mobile-menu-close-ef56" class="self-end p-2 text-white mb-4"><i data-id="20" data-lucide="x" class="w-6 h-6"></i></button>
+            <div data-id="21" class="flex flex-col gap-2">
+                <button data-id="22" class="nav-btn-mobile text-left text-base font-medium px-4 py-3 rounded-lg hover:bg-white/10" style="color:#8b949e;" data-target="overview">🏠 Overview</button>
+                <button data-id="23" class="nav-btn-mobile text-left text-base font-medium px-4 py-3 rounded-lg hover:bg-white/10" style="color:#3fb950;" data-target="spf">🟢 SPF</button>
+                <button data-id="24" class="nav-btn-mobile text-left text-base font-medium px-4 py-3 rounded-lg hover:bg-white/10" style="color:#a371f7;" data-target="dkim">🟣 DKIM</button>
+                <button data-id="25" class="nav-btn-mobile text-left text-base font-medium px-4 py-3 rounded-lg hover:bg-white/10" style="color:#f0883e;" data-target="dmarc">🟠 DMARC</button>
+                <button data-id="26" class="nav-btn-mobile text-left text-base font-medium px-4 py-3 rounded-lg hover:bg-white/10" style="color:#58a6ff;" data-target="tls">🔵 TLS</button>
+                <button data-id="27" class="nav-btn-mobile text-left text-base font-medium px-4 py-3 rounded-lg hover:bg-white/10" style="color:#ff7b72;" data-target="smime">🔴 S/MIME</button>
+                <button data-id="28" class="nav-btn-mobile text-left text-base font-medium px-4 py-3 rounded-lg hover:bg-white/10" style="color:#39d353;" data-target="interact">🔗 How They Interact</button>
+                <button data-id="29" class="nav-btn-mobile text-left text-base font-medium px-4 py-3 rounded-lg hover:bg-white/10" style="color:#8b949e;" data-target="compare">⚖️ TLS vs S/MIME</button>
+                <button data-id="30" class="nav-btn-mobile text-left text-base font-medium px-4 py-3 rounded-lg hover:bg-white/10" style="color:#8b949e;" data-target="quiz">❓ Quiz</button>
+            </div>
+        </div>
+    </nav>
+
+    <main data-id="31" class="max-w-5xl mx-auto px-4 md:px-6 pb-12">
+
+        <!-- SECTION 1: Overview / Hero -->
+        <section data-id="32" id="overview" class="pt-8 md:pt-12 pb-8">
+            <div data-id="33" class="text-center mb-8">
+                <div data-id="34" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold mb-4" style="background:#1c2128; color:#58a6ff; border: 1px solid #30363d;">
+                    🛡️ CompTIA Study Reference
+                </div>
+                <h1 data-id="35" class="text-3xl md:text-4xl font-extrabold mb-3" style="color:#f0f6fc;">Email Security Protocols</h1>
+                <p data-id="36" class="text-base md:text-lg max-w-3xl mx-auto leading-relaxed" style="color:#8b949e;">
+                    Email security relies on a <strong data-id="37" style="color:#e6edf3;">layered stack of protocols</strong> — some authenticate the sender, some verify message integrity, some encrypt the connection, and some encrypt the content itself.
+                </p>
+            </div>
+            <!-- Protocol Stack Visual -->
+            <div data-id="38" class="card p-6 md:p-8">
+                <h3 data-id="39" class="text-sm font-bold uppercase tracking-wider mb-5 text-center" style="color:#8b949e;">📧 Protocol Stack Overview</h3>
+                <!-- Authentication Layer -->
+                <div data-id="40" class="mb-4">
+                    <div data-id="41" class="text-xs font-bold uppercase tracking-wider text-center mb-2" style="color:#8b949e;">🔐 Authentication Layer</div>
+                    <div data-id="42" class="flex flex-wrap justify-center gap-3">
+                        <div data-id="43" class="protocol-pill px-4 py-2.5 rounded-xl text-sm font-bold" style="background:#0d1117; color:#3fb950; border: 2px solid #3fb950;">
+                            SPF
+                            <span data-id="44" class="tooltip-text">Validates which IPs can send email for a domain</span>
+                        </div>
+                        <div data-id="45" class="text-xl font-bold self-center" style="color:#30363d;">→</div>
+                        <div data-id="46" class="protocol-pill px-4 py-2.5 rounded-xl text-sm font-bold" style="background:#0d1117; color:#a371f7; border: 2px solid #a371f7;">
+                            DKIM
+                            <span data-id="47" class="tooltip-text">Signs emails with cryptographic keys to verify integrity</span>
+                        </div>
+                        <div data-id="48" class="text-xl font-bold self-center" style="color:#30363d;">→</div>
+                        <div data-id="49" class="protocol-pill px-4 py-2.5 rounded-xl text-sm font-bold" style="background:#0d1117; color:#f0883e; border: 2px solid #f0883e;">
+                            DMARC
+                            <span data-id="50" class="tooltip-text">Policy layer tying SPF + DKIM to the visible From: header</span>
+                        </div>
+                    </div>
+                </div>
+                <div data-id="51" class="my-4" style="border-top: 1px dashed #30363d;"></div>
+                <!-- Transport Layer -->
+                <div data-id="52" class="mb-4">
+                    <div data-id="53" class="text-xs font-bold uppercase tracking-wider text-center mb-2" style="color:#8b949e;">🔒 Transport Layer</div>
+                    <div data-id="54" class="flex justify-center">
+                        <div data-id="55" class="protocol-pill px-6 py-2.5 rounded-xl text-sm font-bold" style="background:#0d1117; color:#58a6ff; border: 2px solid #58a6ff;">
+                            TLS
+                            <span data-id="56" class="tooltip-text">Encrypts the connection between mail servers (in transit)</span>
+                        </div>
+                    </div>
+                </div>
+                <div data-id="57" class="my-4" style="border-top: 1px dashed #30363d;"></div>
+                <!-- Content Layer -->
+                <div data-id="58">
+                    <div data-id="59" class="text-xs font-bold uppercase tracking-wider text-center mb-2" style="color:#8b949e;">📨 Content Layer</div>
+                    <div data-id="60" class="flex flex-wrap justify-center gap-3">
+                        <div data-id="61" class="protocol-pill px-4 py-2.5 rounded-xl text-sm font-bold" style="background:#0d1117; color:#ff7b72; border: 2px solid #ff7b72;">
+                            S/MIME
+                            <span data-id="62" class="tooltip-text">End-to-end encryption & digital signing of email content</span>
+                        </div>
+                        <div data-id="63" class="text-sm font-semibold self-center" style="color:#30363d;">/</div>
+                        <div data-id="64" class="protocol-pill px-4 py-2.5 rounded-xl text-sm font-bold" style="background:#0d1117; color:#ff7b72; border: 2px solid #ff7b72;">
+                            PGP
+                            <span data-id="65" class="tooltip-text">Alternative end-to-end encryption using web-of-trust model</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: SPF -->
+        <section data-id="66" id="spf" class="py-6">
+            <div data-id="67" class="card accent-left p-6 md:p-8" style="border-color:#3fb950;">
+                <div data-id="68" class="flex items-center gap-3 mb-4">
+                    <div data-id="69" class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style="background:#0d1117; color:#3fb950; border: 2px solid #3fb950;">S</div>
+                    <div data-id="70">
+                        <h2 data-id="71" class="text-xl md:text-2xl font-bold" style="color:#f0f6fc;">SPF <span data-id="72" class="text-sm font-medium" style="color:#8b949e;">— Sender Policy Framework</span></h2>
+                    </div>
+                </div>
+                <p data-id="73" class="text-sm md:text-base leading-relaxed mb-5" style="color:#8b949e;">
+                    SPF allows domain owners to specify <strong data-id="74" style="color:#e6edf3;">which mail servers are authorized</strong> to send email on their behalf.
+                </p>
+
+                <!-- How it works -->
+                <h3 data-id="75" class="text-sm font-bold uppercase tracking-wider mb-3" style="color:#3fb950;">How It Works</h3>
+                <div data-id="76" class="step-flow mb-5">
+                    <div data-id="77" class="step-box rounded-lg" style="border-color:#3fb950;">
+                        <div data-id="78" class="text-xs font-bold mb-1" style="color:#3fb950;">Step 1</div>
+                        <div data-id="79" class="text-xs" style="color:#8b949e;">Domain owner publishes SPF record in DNS</div>
+                    </div>
+                    <div data-id="80" class="step-box rounded-lg" style="border-color:#3fb950;">
+                        <div data-id="81" class="text-xs font-bold mb-1" style="color:#3fb950;">Step 2</div>
+                        <div data-id="82" class="text-xs" style="color:#8b949e;">Receiving server queries DNS for sender's SPF record</div>
+                    </div>
+                    <div data-id="83" class="step-box rounded-lg" style="border-color:#3fb950;">
+                        <div data-id="84" class="text-xs font-bold mb-1" style="color:#3fb950;">Step 3</div>
+                        <div data-id="85" class="text-xs" style="color:#8b949e;">Server checks if sending IP is listed</div>
+                    </div>
+                    <div data-id="86" class="step-box rounded-lg" style="border-color:#3fb950;">
+                        <div data-id="87" class="text-xs font-bold mb-1" style="color:#3fb950;">Step 4</div>
+                        <div data-id="88" class="text-xs" style="color:#8b949e;">Result: Pass ✅ / Fail ❌ / SoftFail ~</div>
+                    </div>
+                </div>
+
+                <!-- Example DNS -->
+                <div data-id="89" class="dns-block rounded-lg p-3 mb-5 font-mono text-xs overflow-x-auto">
+                    v=spf1 ip4:192.168.1.1 include:sendgrid.net ~all
+                </div>
+
+                <!-- Key Facts -->
+                <div data-id="90" class="rounded-lg p-4 mb-4" style="background:#1c2128; border: 1px solid #30363d;">
+                    <h4 data-id="91" class="text-xs font-bold uppercase tracking-wider mb-2" style="color:#3fb950;">🔑 Key Facts</h4>
+                    <ul data-id="92" class="text-xs space-y-1.5" style="color:#8b949e;">
+                        <li data-id="93">• Only validates the <strong data-id="94" style="color:#e6edf3;">MAIL FROM</strong> (envelope sender), not the <code data-id="95" class="px-1 rounded" style="background:#0d1117; color:#79c0ff;">From:</code> header visible to users</li>
+                        <li data-id="96">• Does <strong data-id="97" style="color:#e6edf3;">NOT</strong> survive email forwarding</li>
+                    </ul>
+                </div>
+
+                <!-- CompTIA Tip -->
+                <button data-id="98" class="tip-toggle flex items-center gap-2 text-sm font-semibold cursor-pointer w-full text-left py-2 rounded-lg px-3" style="color:#3fb950;">
+                    <i data-id="99" data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    CompTIA Exam Tip
+                    <i data-id="100" data-lucide="chevron-down" class="w-4 h-4 ml-auto transition-transform tip-chevron"></i>
+                </button>
+                <div data-id="101" class="exam-tip rounded-b-lg text-xs leading-relaxed" style="background:#1c2128; color:#8b949e; border-left: 3px solid #3fb950;">
+                    SPF alone does <strong data-id="102" style="color:#e6edf3;">not</strong> prevent spoofing of the visible <code data-id="103" class="px-1 rounded" style="background:#0d1117; color:#79c0ff;">From:</code> header — that requires <strong data-id="104" style="color:#e6edf3;">DMARC alignment</strong>. On the exam, remember SPF checks the <em data-id="105">envelope</em> sender only.
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: DKIM -->
+        <section data-id="106" id="dkim" class="py-6">
+            <div data-id="107" class="card accent-left p-6 md:p-8" style="border-color:#a371f7;">
+                <div data-id="108" class="flex items-center gap-3 mb-4">
+                    <div data-id="109" class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style="background:#0d1117; color:#a371f7; border: 2px solid #a371f7;">D</div>
+                    <div data-id="110">
+                        <h2 data-id="111" class="text-xl md:text-2xl font-bold" style="color:#f0f6fc;">DKIM <span data-id="112" class="text-sm font-medium" style="color:#8b949e;">— DomainKeys Identified Mail</span></h2>
+                    </div>
+                </div>
+                <p data-id="113" class="text-sm md:text-base leading-relaxed mb-5" style="color:#8b949e;">
+                    DKIM uses <strong data-id="114" style="color:#e6edf3;">asymmetric cryptography</strong> to attach a digital signature to outgoing emails, allowing receivers to verify the message was <strong data-id="115" style="color:#e6edf3;">not altered in transit</strong> and came from the claimed domain.
+                </p>
+
+                <h3 data-id="116" class="text-sm font-bold uppercase tracking-wider mb-3" style="color:#a371f7;">How It Works</h3>
+                <div data-id="117" class="step-flow mb-5">
+                    <div data-id="118" class="step-box rounded-lg" style="border-color:#a371f7;">
+                        <div data-id="119" class="text-xs font-bold mb-1" style="color:#a371f7;">Step 1</div>
+                        <div data-id="120" class="text-xs" style="color:#8b949e;">Sending server signs headers + body with <strong data-id="121" style="color:#e6edf3;">private key</strong> → adds DKIM-Signature header</div>
+                    </div>
+                    <div data-id="122" class="step-box rounded-lg" style="border-color:#a371f7;">
+                        <div data-id="123" class="text-xs font-bold mb-1" style="color:#a371f7;">Step 2</div>
+                        <div data-id="124" class="text-xs" style="color:#8b949e;">Public key published in DNS under a selector subdomain</div>
+                    </div>
+                    <div data-id="125" class="step-box rounded-lg" style="border-color:#a371f7;">
+                        <div data-id="126" class="text-xs font-bold mb-1" style="color:#a371f7;">Step 3</div>
+                        <div data-id="127" class="text-xs" style="color:#8b949e;">Receiving server retrieves public key from DNS</div>
+                    </div>
+                    <div data-id="128" class="step-box rounded-lg" style="border-color:#a371f7;">
+                        <div data-id="129" class="text-xs font-bold mb-1" style="color:#a371f7;">Step 4</div>
+                        <div data-id="130" class="text-xs" style="color:#8b949e;">Receiver verifies signature — integrity confirmed ✅ or tampered ❌</div>
+                    </div>
+                </div>
+
+                <!-- Signed vs Tampered -->
+                <div data-id="131" class="flex flex-wrap gap-3 mb-5">
+                    <div data-id="132" class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold" style="background:#1c2128; color:#a371f7; border: 1px solid #30363d;">
+                        🔒 Signed ✅ — Signature matches, integrity confirmed
+                    </div>
+                    <div data-id="133" class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold" style="background:#1c2128; color:#ff7b72; border: 1px solid #30363d;">
+                        🔓 Tampered ❌ — Signature mismatch, message altered
+                    </div>
+                </div>
+
+                <div data-id="134" class="rounded-lg p-4 mb-4" style="background:#1c2128; border: 1px solid #30363d;">
+                    <h4 data-id="135" class="text-xs font-bold uppercase tracking-wider mb-2" style="color:#a371f7;">🔑 Key Facts</h4>
+                    <ul data-id="136" class="text-xs space-y-1.5" style="color:#8b949e;">
+                        <li data-id="137">• Verifies <strong data-id="138" style="color:#e6edf3;">integrity</strong> and <strong data-id="139" style="color:#e6edf3;">origin</strong></li>
+                        <li data-id="140">• <strong data-id="141" style="color:#e6edf3;">Survives forwarding</strong> (unlike SPF)</li>
+                        <li data-id="142">• Does <strong data-id="143" style="color:#e6edf3;">NOT encrypt</strong> — the message is still readable</li>
+                    </ul>
+                </div>
+
+                <button data-id="144" class="tip-toggle flex items-center gap-2 text-sm font-semibold cursor-pointer w-full text-left py-2 rounded-lg px-3" style="color:#a371f7;">
+                    <i data-id="145" data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    CompTIA Exam Tip
+                    <i data-id="146" data-lucide="chevron-down" class="w-4 h-4 ml-auto transition-transform tip-chevron"></i>
+                </button>
+                <div data-id="147" class="exam-tip rounded-b-lg text-xs leading-relaxed" style="background:#1c2128; color:#8b949e; border-left: 3px solid #a371f7;">
+                    DKIM proves the message body <strong data-id="148" style="color:#e6edf3;">wasn't changed</strong>. It does <strong data-id="149" style="color:#e6edf3;">NOT</strong> hide the message content. Think of DKIM as a <em data-id="150">tamper-evident seal</em>, not a lock.
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: DMARC -->
+        <section data-id="151" id="dmarc" class="py-6">
+            <div data-id="152" class="card accent-left p-6 md:p-8" style="border-color:#f0883e;">
+                <div data-id="153" class="flex items-center gap-3 mb-4">
+                    <div data-id="154" class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style="background:#0d1117; color:#f0883e; border: 2px solid #f0883e;">D</div>
+                    <div data-id="155">
+                        <h2 data-id="156" class="text-xl md:text-2xl font-bold" style="color:#f0f6fc;">DMARC <span data-id="157" class="text-sm font-medium" style="color:#8b949e;">— Domain-based Message Authentication, Reporting & Conformance</span></h2>
+                    </div>
+                </div>
+                <p data-id="158" class="text-sm md:text-base leading-relaxed mb-5" style="color:#8b949e;">
+                    DMARC builds on SPF and DKIM by adding a <strong data-id="159" style="color:#e6edf3;">policy layer</strong> — telling receivers what to do when authentication fails, and requiring <strong data-id="160" style="color:#e6edf3;">alignment</strong> between the authenticated domain and the visible <code data-id="161" class="px-1.5 py-0.5 rounded text-xs" style="background:#0d1117; color:#79c0ff;">From:</code> header.
+                </p>
+
+                <!-- Three Components -->
+                <h3 data-id="162" class="text-sm font-bold uppercase tracking-wider mb-3" style="color:#f0883e;">Three Components</h3>
+                <div data-id="163" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+                    <div data-id="164" class="rounded-lg p-4" style="background:#1c2128; border: 1px solid #30363d;">
+                        <div data-id="165" class="text-xs font-bold mb-2" style="color:#f0883e;">1. Policy (p=)</div>
+                        <ul data-id="166" class="text-xs space-y-1" style="color:#8b949e;">
+                            <li data-id="167"><code data-id="168" class="px-1 rounded font-semibold" style="background:#0d1117; color:#79c0ff;">none</code> — Monitor only</li>
+                            <li data-id="169"><code data-id="170" class="px-1 rounded font-semibold" style="background:#0d1117; color:#79c0ff;">quarantine</code> — Send to spam</li>
+                            <li data-id="171"><code data-id="172" class="px-1 rounded font-semibold" style="background:#0d1117; color:#79c0ff;">reject</code> — Block delivery</li>
+                        </ul>
+                    </div>
+                    <div data-id="173" class="rounded-lg p-4" style="background:#1c2128; border: 1px solid #30363d;">
+                        <div data-id="174" class="text-xs font-bold mb-2" style="color:#f0883e;">2. Alignment</div>
+                        <ul data-id="175" class="text-xs space-y-1" style="color:#8b949e;">
+                            <li data-id="176">• SPF alignment: envelope sender must match <code data-id="177" class="px-1 rounded" style="background:#0d1117; color:#79c0ff;">From:</code> domain</li>
+                            <li data-id="178">• DKIM alignment: signing domain must match <code data-id="179" class="px-1 rounded" style="background:#0d1117; color:#79c0ff;">From:</code> domain</li>
+                            <li data-id="180">• <strong data-id="181" style="color:#e6edf3;">At least one</strong> must pass</li>
+                        </ul>
+                    </div>
+                    <div data-id="182" class="rounded-lg p-4" style="background:#1c2128; border: 1px solid #30363d;">
+                        <div data-id="183" class="text-xs font-bold mb-2" style="color:#f0883e;">3. Reporting</div>
+                        <ul data-id="184" class="text-xs space-y-1" style="color:#8b949e;">
+                            <li data-id="185"><code data-id="186" class="px-1 rounded font-semibold" style="background:#0d1117; color:#79c0ff;">rua=</code> Aggregate reports</li>
+                            <li data-id="187"><code data-id="188" class="px-1 rounded font-semibold" style="background:#0d1117; color:#79c0ff;">ruf=</code> Forensic/failure reports</li>
+                            <li data-id="189">• Sent to the domain owner</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div data-id="190" class="dns-block rounded-lg p-3 mb-5 font-mono text-xs overflow-x-auto" style="color:#f0883e;">
+                    v=DMARC1; p=reject; rua=mailto:dmarc@example.com; adkim=s; aspf=s
+                </div>
+
+                <button data-id="191" class="tip-toggle flex items-center gap-2 text-sm font-semibold cursor-pointer w-full text-left py-2 rounded-lg px-3" style="color:#f0883e;">
+                    <i data-id="192" data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    CompTIA Exam Tip
+                    <i data-id="193" data-lucide="chevron-down" class="w-4 h-4 ml-auto transition-transform tip-chevron"></i>
+                </button>
+                <div data-id="194" class="exam-tip rounded-b-lg text-xs leading-relaxed" style="background:#1c2128; color:#8b949e; border-left: 3px solid #f0883e;">
+                    DMARC is the <strong data-id="195" style="color:#e6edf3;">glue</strong> that ties SPF and DKIM together and <strong data-id="196" style="color:#e6edf3;">closes the From: header spoofing gap</strong>. Without DMARC, an attacker can spoof the visible From: address even if SPF/DKIM are in place.
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: TLS -->
+        <section data-id="197" id="tls" class="py-6">
+            <div data-id="198" class="card accent-left p-6 md:p-8" style="border-color:#58a6ff;">
+                <div data-id="199" class="flex items-center gap-3 mb-4">
+                    <div data-id="200" class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style="background:#0d1117; color:#58a6ff; border: 2px solid #58a6ff;">T</div>
+                    <div data-id="201">
+                        <h2 data-id="202" class="text-xl md:text-2xl font-bold" style="color:#f0f6fc;">TLS <span data-id="203" class="text-sm font-medium" style="color:#8b949e;">— Transport Layer Security</span></h2>
+                    </div>
+                </div>
+                <p data-id="204" class="text-sm md:text-base leading-relaxed mb-5" style="color:#8b949e;">
+                    TLS encrypts the <strong data-id="205" style="color:#e6edf3;">connection</strong> (the "pipe") between mail servers — it protects email <strong data-id="206" style="color:#e6edf3;">in transit</strong> but does <strong data-id="207" style="color:#e6edf3;">NOT</strong> encrypt the message content at rest.
+                </p>
+
+                <!-- SMTP -->
+                <h3 data-id="208" class="text-sm font-bold uppercase tracking-wider mb-3" style="color:#58a6ff;">With SMTP (Sending)</h3>
+                <div data-id="209" class="step-flow mb-5">
+                    <div data-id="210" class="step-box rounded-lg" style="border-color:#58a6ff;">
+                        <div data-id="211" class="text-xs font-bold mb-1" style="color:#58a6ff;">Step 1</div>
+                        <div data-id="212" class="text-xs" style="color:#8b949e;">Client connects on port <strong data-id="213" style="color:#e6edf3;">587</strong> (submission) or <strong data-id="214" style="color:#e6edf3;">465</strong> (SMTPS)</div>
+                    </div>
+                    <div data-id="215" class="step-box rounded-lg" style="border-color:#58a6ff;">
+                        <div data-id="216" class="text-xs font-bold mb-1" style="color:#58a6ff;">Step 2</div>
+                        <div data-id="217" class="text-xs" style="color:#8b949e;"><code data-id="218" class="px-1 rounded" style="background:#0d1117; color:#79c0ff;">STARTTLS</code> upgrades plain connection to encrypted tunnel</div>
+                    </div>
+                    <div data-id="219" class="step-box rounded-lg" style="border-color:#58a6ff;">
+                        <div data-id="220" class="text-xs font-bold mb-1" style="color:#58a6ff;">Step 3</div>
+                        <div data-id="221" class="text-xs" style="color:#8b949e;">Email travels encrypted through the tunnel</div>
+                    </div>
+                    <div data-id="222" class="step-box rounded-lg" style="border-color:#58a6ff;">
+                        <div data-id="223" class="text-xs font-bold mb-1" style="color:#58a6ff;">Step 4</div>
+                        <div data-id="224" class="text-xs" style="color:#8b949e;">Tunnel ends at server — message stored <strong data-id="225" style="color:#e6edf3;">unencrypted</strong></div>
+                    </div>
+                </div>
+
+                <!-- IMAP -->
+                <h3 data-id="226" class="text-sm font-bold uppercase tracking-wider mb-3" style="color:#58a6ff;">With IMAP (Retrieval)</h3>
+                <div data-id="227" class="rounded-lg p-4 mb-5" style="background:#1c2128; border: 1px solid #30363d;">
+                    <ul data-id="228" class="text-xs space-y-2" style="color:#8b949e;">
+                        <li data-id="229">• IMAP uses port <strong data-id="230" style="color:#e6edf3;">993</strong> (TLS) or port <strong data-id="231" style="color:#e6edf3;">143</strong> (STARTTLS) to retrieve mail</li>
+                        <li data-id="232">• TLS protects the <strong data-id="233" style="color:#e6edf3;">retrieval connection only</strong> — IMAP does NOT process, filter, or authenticate email</li>
+                        <li data-id="234">• IMAP simply <strong data-id="235" style="color:#e6edf3;">fetches what's already in the mailbox</strong></li>
+                    </ul>
+                </div>
+
+                <div data-id="236" class="rounded-lg p-4 mb-4" style="background:#1c2128; border: 1px solid #30363d;">
+                    <h4 data-id="237" class="text-xs font-bold uppercase tracking-wider mb-2" style="color:#58a6ff;">⚠️ Key Limitation</h4>
+                    <p data-id="238" class="text-xs" style="color:#8b949e;">TLS is <strong data-id="239" style="color:#e6edf3;">hop-by-hop</strong> encryption. Each relay server decrypts and re-encrypts. The message is <strong data-id="240" style="color:#e6edf3;">readable on the server</strong>.</p>
+                </div>
+
+                <button data-id="241" class="tip-toggle flex items-center gap-2 text-sm font-semibold cursor-pointer w-full text-left py-2 rounded-lg px-3" style="color:#58a6ff;">
+                    <i data-id="242" data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    CompTIA Exam Tip
+                    <i data-id="243" data-lucide="chevron-down" class="w-4 h-4 ml-auto transition-transform tip-chevron"></i>
+                </button>
+                <div data-id="244" class="exam-tip rounded-b-lg text-xs leading-relaxed" style="background:#1c2128; color:#8b949e; border-left: 3px solid #58a6ff;">
+                    TLS ≠ end-to-end encryption. It's like <strong data-id="245" style="color:#e6edf3;">shipping a letter in a locked truck</strong> — the warehouse can still open it. The message is only protected <em data-id="246">between</em> servers, not <em data-id="247">on</em> servers.
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: S/MIME -->
+        <section data-id="248" id="smime" class="py-6">
+            <div data-id="249" class="card accent-left p-6 md:p-8" style="border-color:#ff7b72;">
+                <div data-id="250" class="flex items-center gap-3 mb-4">
+                    <div data-id="251" class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style="background:#0d1117; color:#ff7b72; border: 2px solid #ff7b72;">S</div>
+                    <div data-id="252">
+                        <h2 data-id="253" class="text-xl md:text-2xl font-bold" style="color:#f0f6fc;">S/MIME <span data-id="254" class="text-sm font-medium" style="color:#8b949e;">— Secure/Multipurpose Internet Mail Extensions</span></h2>
+                    </div>
+                </div>
+                <p data-id="255" class="text-sm md:text-base leading-relaxed mb-5" style="color:#8b949e;">
+                    S/MIME provides <strong data-id="256" style="color:#e6edf3;">end-to-end encryption</strong> and <strong data-id="257" style="color:#e6edf3;">digital signing</strong> of email content using X.509 certificates — the <strong data-id="258" style="color:#e6edf3;">message itself</strong> is encrypted, not just the connection.
+                </p>
+
+                <!-- Two Functions -->
+                <h3 data-id="259" class="text-sm font-bold uppercase tracking-wider mb-3" style="color:#ff7b72;">Two Functions</h3>
+                <div data-id="260" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+                    <div data-id="261" class="rounded-lg p-4" style="background:#1c2128; border: 1px solid #30363d;">
+                        <div data-id="262" class="text-xs font-bold mb-2" style="color:#ff7b72;">✍️ 1. Digital Signing</div>
+                        <ul data-id="263" class="text-xs space-y-1.5" style="color:#8b949e;">
+                            <li data-id="264">• Sender signs with <strong data-id="265" style="color:#e6edf3;">private key</strong></li>
+                            <li data-id="266">• Receiver verifies with sender's <strong data-id="267" style="color:#e6edf3;">public key</strong></li>
+                            <li data-id="268">• Proves <strong data-id="269" style="color:#e6edf3;">authenticity + integrity</strong></li>
+                            <li data-id="270">• Provides <strong data-id="271" style="color:#e6edf3;">non-repudiation</strong></li>
+                        </ul>
+                    </div>
+                    <div data-id="272" class="rounded-lg p-4" style="background:#1c2128; border: 1px solid #30363d;">
+                        <div data-id="273" class="text-xs font-bold mb-2" style="color:#ff7b72;">🔐 2. Encryption</div>
+                        <ul data-id="274" class="text-xs space-y-1.5" style="color:#8b949e;">
+                            <li data-id="275">• Sender encrypts with recipient's <strong data-id="276" style="color:#e6edf3;">public key</strong></li>
+                            <li data-id="277">• Only recipient's <strong data-id="278" style="color:#e6edf3;">private key</strong> can decrypt</li>
+                            <li data-id="279">• Servers and relays <strong data-id="280" style="color:#e6edf3;">cannot read</strong> content</li>
+                            <li data-id="281">• Requires <strong data-id="282" style="color:#e6edf3;">both parties</strong> to have certificates</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div data-id="283" class="rounded-lg p-4 mb-4" style="background:#1c2128; border: 1px solid #30363d;">
+                    <h4 data-id="284" class="text-xs font-bold uppercase tracking-wider mb-2" style="color:#ff7b72;">🔑 How It Differs from TLS</h4>
+                    <ul data-id="285" class="text-xs space-y-1.5" style="color:#8b949e;">
+                        <li data-id="286">• S/MIME encrypts the <strong data-id="287" style="color:#e6edf3;">message body itself</strong></li>
+                        <li data-id="288">• Encrypted at the <strong data-id="289" style="color:#e6edf3;">client</strong>, decrypted at the <strong data-id="290" style="color:#e6edf3;">client</strong></li>
+                        <li data-id="291">• Requires both parties to have <strong data-id="292" style="color:#e6edf3;">X.509 certificates</strong></li>
+                    </ul>
+                </div>
+
+                <button data-id="293" class="tip-toggle flex items-center gap-2 text-sm font-semibold cursor-pointer w-full text-left py-2 rounded-lg px-3" style="color:#ff7b72;">
+                    <i data-id="294" data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    CompTIA Exam Tip
+                    <i data-id="295" data-lucide="chevron-down" class="w-4 h-4 ml-auto transition-transform tip-chevron"></i>
+                </button>
+                <div data-id="296" class="exam-tip rounded-b-lg text-xs leading-relaxed" style="background:#1c2128; color:#8b949e; border-left: 3px solid #ff7b72;">
+                    S/MIME provides <strong data-id="297" style="color:#e6edf3;">confidentiality</strong> (encryption) AND <strong data-id="298" style="color:#e6edf3;">non-repudiation</strong> (signing). TLS provides <strong data-id="299" style="color:#e6edf3;">neither</strong> at the content level. This is a frequently tested distinction!
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 7: How They Interact -->
+        <section data-id="300" id="interact" class="py-6">
+            <div data-id="301" class="card accent-left p-6 md:p-8" style="border-color:#39d353;">
+                <div data-id="302" class="flex items-center gap-3 mb-4">
+                    <div data-id="303" class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style="background:#0d1117; color:#39d353; border: 2px solid #39d353;">
+                        <i data-id="304" data-lucide="git-merge" class="w-5 h-5"></i>
+                    </div>
+                    <h2 data-id="305" class="text-xl md:text-2xl font-bold" style="color:#f0f6fc;">How They Interact — SMTP vs IMAP</h2>
+                </div>
+
+                <!-- Visual Flow Diagram -->
+                <div data-id="306" class="rounded-xl p-4 md:p-6 mb-6" style="background:#1c2128; border: 1px solid #30363d;">
+                    <h3 data-id="307" class="text-xs font-bold uppercase tracking-wider mb-4 text-center" style="color:#39d353;">📧 Full Email Journey</h3>
+                    <div data-id="308" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                        <!-- Left: Sender -->
+                        <div data-id="309" class="rounded-lg p-4 text-center" style="background:#161b22; border: 2px solid #39d353;">
+                            <div data-id="310" class="text-sm font-bold mb-2" style="color:#39d353;">📤 Sender</div>
+                            <div data-id="311" class="text-xs space-y-1" style="color:#8b949e;">
+                                <div data-id="312" class="rounded px-2 py-1" style="background:#0d1117; border: 1px solid #30363d; color:#58a6ff;">SMTP + TLS sends message</div>
+                                <div data-id="313" class="text-lg" style="color:#30363d;">⬇️</div>
+                                <div data-id="314" class="rounded px-2 py-1" style="background:#0d1117; border: 1px solid #30363d; color:#3fb950;">SPF checked at receiving MTA</div>
+                                <div data-id="315" class="text-lg" style="color:#30363d;">⬇️</div>
+                                <div data-id="316" class="rounded px-2 py-1" style="background:#0d1117; border: 1px solid #30363d; color:#a371f7;">DKIM signature verified</div>
+                                <div data-id="317" class="text-lg" style="color:#30363d;">⬇️</div>
+                                <div data-id="318" class="rounded px-2 py-1" style="background:#0d1117; border: 1px solid #30363d; color:#f0883e;">DMARC policy applied</div>
+                            </div>
+                        </div>
+                        <!-- Middle: Server -->
+                        <div data-id="319" class="rounded-lg p-4 text-center" style="background:#161b22; border: 2px solid #30363d;">
+                            <div data-id="320" class="text-sm font-bold mb-2" style="color:#8b949e;">🖥️ Recipient's Mail Server</div>
+                            <div data-id="321" class="text-xs" style="color:#8b949e;">
+                                <div data-id="322" class="rounded px-2 py-2 mb-2" style="background:#0d1117; border: 1px solid #30363d;">Message stored here</div>
+                                <div data-id="323" class="text-xs italic" style="color:#6e7681;">(TLS tunnel has ended — message is at rest)</div>
+                            </div>
+                        </div>
+                        <!-- Right: Recipient -->
+                        <div data-id="324" class="rounded-lg p-4 text-center" style="background:#161b22; border: 2px solid #39d353;">
+                            <div data-id="325" class="text-sm font-bold mb-2" style="color:#39d353;">📥 Recipient</div>
+                            <div data-id="326" class="text-xs space-y-1" style="color:#8b949e;">
+                                <div data-id="327" class="rounded px-2 py-1" style="background:#0d1117; border: 1px solid #30363d; color:#58a6ff;">IMAP + TLS retrieves message</div>
+                                <div data-id="328" class="text-lg" style="color:#30363d;">⬇️</div>
+                                <div data-id="329" class="rounded px-2 py-1" style="background:#0d1117; border: 1px solid #30363d; color:#ff7b72;">S/MIME decrypts (if used)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Key Points -->
+                <div data-id="330" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
+                    <div data-id="331" class="rounded-lg p-3 text-center" style="background:#1c2128; border: 1px solid #30363d;">
+                        <p data-id="332" class="text-xs font-semibold" style="color:#3fb950;">SPF, DKIM, and DMARC operate <strong data-id="333" style="color:#e6edf3;">ONLY during SMTP</strong> — they validate delivery, not retrieval</p>
+                    </div>
+                    <div data-id="334" class="rounded-lg p-3 text-center" style="background:#1c2128; border: 1px solid #30363d;">
+                        <p data-id="335" class="text-xs font-semibold" style="color:#58a6ff;">IMAP simply <strong data-id="336" style="color:#e6edf3;">retrieves</strong> mail — it does not authenticate or filter</p>
+                    </div>
+                    <div data-id="337" class="rounded-lg p-3 text-center" style="background:#1c2128; border: 1px solid #30363d;">
+                        <p data-id="338" class="text-xs font-semibold" style="color:#ff7b72;">True confidentiality requires <strong data-id="339" style="color:#e6edf3;">S/MIME or PGP</strong> — TLS alone is not enough</p>
+                    </div>
+                </div>
+
+                <!-- Comparison Table -->
+                <div data-id="340" class="overflow-x-auto">
+                    <table data-id="341" class="comparison-table w-full text-xs border-collapse rounded-lg overflow-hidden" style="border: 1px solid #30363d;">
+                        <thead data-id="342">
+                            <tr data-id="343" style="background:#1c2128;">
+                                <th data-id="344" class="px-3 py-2.5 text-left font-semibold" style="color:#8b949e; border-bottom: 1px solid #30363d;">Protocol</th>
+                                <th data-id="345" class="px-3 py-2.5 text-left font-semibold" style="color:#8b949e; border-bottom: 1px solid #30363d;">Layer</th>
+                                <th data-id="346" class="px-3 py-2.5 text-center font-semibold" style="color:#8b949e; border-bottom: 1px solid #30363d;">SMTP?</th>
+                                <th data-id="347" class="px-3 py-2.5 text-center font-semibold" style="color:#8b949e; border-bottom: 1px solid #30363d;">IMAP?</th>
+                                <th data-id="348" class="px-3 py-2.5 text-center font-semibold" style="color:#8b949e; border-bottom: 1px solid #30363d;">Encrypts Content?</th>
+                                <th data-id="349" class="px-3 py-2.5 text-center font-semibold" style="color:#8b949e; border-bottom: 1px solid #30363d;">Authenticates Sender?</th>
+                            </tr>
+                        </thead>
+                        <tbody data-id="350">
+                            <tr data-id="351" style="border-bottom: 1px solid #30363d; background:#161b22;">
+                                <td data-id="352" class="px-3 py-2.5 font-bold" style="color:#3fb950;">SPF</td>
+                                <td data-id="353" class="px-3 py-2.5" style="color:#8b949e;">DNS / Authentication</td>
+                                <td data-id="354" class="px-3 py-2.5 text-center">✅</td>
+                                <td data-id="355" class="px-3 py-2.5 text-center">❌</td>
+                                <td data-id="356" class="px-3 py-2.5 text-center">❌</td>
+                                <td data-id="357" class="px-3 py-2.5 text-center">✅ <span data-id="358" style="color:#6e7681;">(envelope)</span></td>
+                            </tr>
+                            <tr data-id="359" style="border-bottom: 1px solid #30363d; background:#1c2128;">
+                                <td data-id="360" class="px-3 py-2.5 font-bold" style="color:#a371f7;">DKIM</td>
+                                <td data-id="361" class="px-3 py-2.5" style="color:#8b949e;">Authentication</td>
+                                <td data-id="362" class="px-3 py-2.5 text-center">✅</td>
+                                <td data-id="363" class="px-3 py-2.5 text-center">❌</td>
+                                <td data-id="364" class="px-3 py-2.5 text-center">❌</td>
+                                <td data-id="365" class="px-3 py-2.5 text-center">✅ <span data-id="366" style="color:#6e7681;">(domain + integrity)</span></td>
+                            </tr>
+                            <tr data-id="367" style="border-bottom: 1px solid #30363d; background:#161b22;">
+                                <td data-id="368" class="px-3 py-2.5 font-bold" style="color:#f0883e;">DMARC</td>
+                                <td data-id="369" class="px-3 py-2.5" style="color:#8b949e;">Policy</td>
+                                <td data-id="370" class="px-3 py-2.5 text-center">✅</td>
+                                <td data-id="371" class="px-3 py-2.5 text-center">❌</td>
+                                <td data-id="372" class="px-3 py-2.5 text-center">❌</td>
+                                <td data-id="373" class="px-3 py-2.5 text-center">✅ <span data-id="374" style="color:#6e7681;">(alignment)</span></td>
+                            </tr>
+                            <tr data-id="375" style="border-bottom: 1px solid #30363d; background:#1c2128;">
+                                <td data-id="376" class="px-3 py-2.5 font-bold" style="color:#58a6ff;">TLS</td>
+                                <td data-id="377" class="px-3 py-2.5" style="color:#8b949e;">Transport</td>
+                                <td data-id="378" class="px-3 py-2.5 text-center">✅</td>
+                                <td data-id="379" class="px-3 py-2.5 text-center">✅</td>
+                                <td data-id="380" class="px-3 py-2.5 text-center">❌ <span data-id="381" style="color:#6e7681;">(in transit only)</span></td>
+                                <td data-id="382" class="px-3 py-2.5 text-center">❌</td>
+                            </tr>
+                            <tr data-id="383" style="background:#161b22;">
+                                <td data-id="384" class="px-3 py-2.5 font-bold" style="color:#ff7b72;">S/MIME</td>
+                                <td data-id="385" class="px-3 py-2.5" style="color:#8b949e;">Content / Application</td>
+                                <td data-id="386" class="px-3 py-2.5 text-center">✅</td>
+                                <td data-id="387" class="px-3 py-2.5 text-center">✅</td>
+                                <td data-id="388" class="px-3 py-2.5 text-center">✅</td>
+                                <td data-id="389" class="px-3 py-2.5 text-center">✅ <span data-id="390" style="color:#6e7681;">(signing)</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 8: TLS vs S/MIME Comparison -->
+        <section data-id="391" id="compare" class="py-6">
+            <div data-id="392" class="card accent-left p-6 md:p-8" style="border-color:#30363d;">
+                <div data-id="393" class="flex items-center gap-3 mb-4">
+                    <div data-id="394" class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style="background:#0d1117; color:#8b949e; border: 2px solid #30363d;">
+                        <i data-id="395" data-lucide="scale" class="w-5 h-5"></i>
+                    </div>
+                    <h2 data-id="396" class="text-xl md:text-2xl font-bold" style="color:#f0f6fc;">TLS vs S/MIME — Side-by-Side</h2>
+                </div>
+
+                <div data-id="397" class="overflow-x-auto mb-6">
+                    <table data-id="398" class="comparison-table w-full text-xs border-collapse rounded-lg overflow-hidden" style="border: 1px solid #30363d;">
+                        <thead data-id="399">
+                            <tr data-id="400" style="background:#1c2128;">
+                                <th data-id="401" class="px-3 py-2.5 text-left font-semibold" style="min-width:140px; color:#8b949e; border-bottom: 1px solid #30363d;">Feature</th>
+                                <th data-id="402" class="px-3 py-2.5 text-center font-semibold" style="min-width:170px; color:#58a6ff; border-bottom: 1px solid #30363d;">🔵 TLS</th>
+                                <th data-id="403" class="px-3 py-2.5 text-center font-semibold" style="min-width:170px; color:#ff7b72; border-bottom: 1px solid #30363d;">🔴 S/MIME</th>
+                            </tr>
+                        </thead>
+                        <tbody data-id="404">
+                            <tr data-id="405" style="border-bottom: 1px solid #30363d; background:#161b22;">
+                                <td data-id="406" class="px-3 py-2.5 font-semibold" style="color:#e6edf3;">What it protects</td>
+                                <td data-id="407" class="px-3 py-2.5 text-center" style="color:#8b949e;">The connection (pipe)</td>
+                                <td data-id="408" class="px-3 py-2.5 text-center" style="color:#8b949e;">The message content</td>
+                            </tr>
+                            <tr data-id="409" style="border-bottom: 1px solid #30363d; background:#1c2128;">
+                                <td data-id="410" class="px-3 py-2.5 font-semibold" style="color:#e6edf3;">Encryption type</td>
+                                <td data-id="411" class="px-3 py-2.5 text-center" style="color:#8b949e;">Symmetric (session key via asymmetric handshake)</td>
+                                <td data-id="412" class="px-3 py-2.5 text-center" style="color:#8b949e;">Asymmetric (public/private keys)</td>
+                            </tr>
+                            <tr data-id="413" style="border-bottom: 1px solid #30363d; background:#161b22;">
+                                <td data-id="414" class="px-3 py-2.5 font-semibold" style="color:#e6edf3;">Where encryption ends</td>
+                                <td data-id="415" class="px-3 py-2.5 text-center" style="color:#8b949e;">At the receiving server</td>
+                                <td data-id="416" class="px-3 py-2.5 text-center" style="color:#8b949e;">At the recipient's email client</td>
+                            </tr>
+                            <tr data-id="417" style="border-bottom: 1px solid #30363d; background:#1c2128;">
+                                <td data-id="418" class="px-3 py-2.5 font-semibold" style="color:#e6edf3;">End-to-end?</td>
+                                <td data-id="419" class="px-3 py-2.5 text-center font-bold" style="color:#ff7b72;">❌ No</td>
+                                <td data-id="420" class="px-3 py-2.5 text-center font-bold" style="color:#3fb950;">✅ Yes</td>
+                            </tr>
+                            <tr data-id="421" style="border-bottom: 1px solid #30363d; background:#161b22;">
+                                <td data-id="422" class="px-3 py-2.5 font-semibold" style="color:#e6edf3;">Certificates required</td>
+                                <td data-id="423" class="px-3 py-2.5 text-center" style="color:#8b949e;">Server certificates</td>
+                                <td data-id="424" class="px-3 py-2.5 text-center" style="color:#8b949e;">Personal X.509 for both parties</td>
+                            </tr>
+                            <tr data-id="425" style="border-bottom: 1px solid #30363d; background:#1c2128;">
+                                <td data-id="426" class="px-3 py-2.5 font-semibold" style="color:#e6edf3;">Works with SMTP?</td>
+                                <td data-id="427" class="px-3 py-2.5 text-center">✅</td>
+                                <td data-id="428" class="px-3 py-2.5 text-center">✅</td>
+                            </tr>
+                            <tr data-id="429" style="border-bottom: 1px solid #30363d; background:#161b22;">
+                                <td data-id="430" class="px-3 py-2.5 font-semibold" style="color:#e6edf3;">Works with IMAP?</td>
+                                <td data-id="431" class="px-3 py-2.5 text-center">✅</td>
+                                <td data-id="432" class="px-3 py-2.5 text-center">✅</td>
+                            </tr>
+                            <tr data-id="433" style="border-bottom: 1px solid #30363d; background:#1c2128;">
+                                <td data-id="434" class="px-3 py-2.5 font-semibold" style="color:#e6edf3;">Provides confidentiality?</td>
+                                <td data-id="435" class="px-3 py-2.5 text-center" style="color:#8b949e;">In transit only</td>
+                                <td data-id="436" class="px-3 py-2.5 text-center font-bold" style="color:#3fb950;">✅ Full</td>
+                            </tr>
+                            <tr data-id="437" style="border-bottom: 1px solid #30363d; background:#161b22;">
+                                <td data-id="438" class="px-3 py-2.5 font-semibold" style="color:#e6edf3;">Non-repudiation?</td>
+                                <td data-id="439" class="px-3 py-2.5 text-center font-bold" style="color:#ff7b72;">❌</td>
+                                <td data-id="440" class="px-3 py-2.5 text-center font-bold" style="color:#3fb950;">✅ (via signing)</td>
+                            </tr>
+                            <tr data-id="441" style="background:#1c2128;">
+                                <td data-id="442" class="px-3 py-2.5 font-semibold" style="color:#e6edf3;">Analogy</td>
+                                <td data-id="443" class="px-3 py-2.5 text-center italic" style="color:#8b949e;">🚚 Locked delivery truck</td>
+                                <td data-id="444" class="px-3 py-2.5 text-center italic" style="color:#8b949e;">🔒 Locked safe inside the truck</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Visual Analogy -->
+                <h3 data-id="445" class="text-sm font-bold uppercase tracking-wider mb-3" style="color:#8b949e;">Visual Analogy</h3>
+                <div data-id="446" class="space-y-4">
+                    <!-- TLS Only -->
+                    <div data-id="447" class="rounded-lg p-4" style="background:#1c2128; border: 1px solid #30363d;">
+                        <div data-id="448" class="text-xs font-bold mb-2" style="color:#58a6ff;">🔵 TLS Only</div>
+                        <div data-id="449" class="flex flex-wrap items-center justify-center gap-1 font-mono text-xs" style="color:#e6edf3;">
+                            <span data-id="450" class="px-2 py-1 rounded font-semibold" style="background:#0d1117; border: 1px solid #30363d;">📤 Sender</span>
+                            <span data-id="451" class="font-bold" style="color:#58a6ff;">=== TLS tunnel ===▶</span>
+                            <span data-id="452" class="px-2 py-1 rounded font-semibold" style="background:#0d1117; border: 1px solid #f0883e;">🖥️ Server <span data-id="453" style="color:#ff7b72;">(can read!)</span></span>
+                            <span data-id="454" class="font-bold" style="color:#58a6ff;">=== TLS tunnel ===▶</span>
+                            <span data-id="455" class="px-2 py-1 rounded font-semibold" style="background:#0d1117; border: 1px solid #30363d;">📥 Recipient</span>
+                        </div>
+                    </div>
+                    <!-- S/MIME -->
+                    <div data-id="456" class="rounded-lg p-4" style="background:#1c2128; border: 1px solid #30363d;">
+                        <div data-id="457" class="text-xs font-bold mb-2" style="color:#ff7b72;">🔴 S/MIME Encrypted</div>
+                        <div data-id="458" class="flex flex-wrap items-center justify-center gap-1 font-mono text-xs" style="color:#e6edf3;">
+                            <span data-id="459" class="px-2 py-1 rounded font-semibold" style="background:#0d1117; border: 1px solid #30363d;">📤 Sender <span data-id="460" style="color:#3fb950;">(encrypts)</span></span>
+                            <span data-id="461" class="font-bold" style="color:#ff7b72;">───🔒 encrypted ───▶</span>
+                            <span data-id="462" class="px-2 py-1 rounded font-semibold" style="background:#0d1117; border: 1px solid #3fb950;">🖥️ Server <span data-id="463" style="color:#3fb950;">(can't read!)</span></span>
+                            <span data-id="464" class="font-bold" style="color:#ff7b72;">───🔒 encrypted ───▶</span>
+                            <span data-id="465" class="px-2 py-1 rounded font-semibold" style="background:#0d1117; border: 1px solid #30363d;">📥 Recipient <span data-id="466" style="color:#3fb950;">(decrypts)</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 9: Quiz Yourself -->
+        <section data-id="467" id="quiz" class="py-6">
+            <div data-id="468" class="card p-6 md:p-8" style="border-left: 4px solid #8b949e;">
+                <div data-id="469" class="flex items-center gap-3 mb-5">
+                    <div data-id="470" class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style="background:#0d1117; color:#e6edf3; border: 2px solid #30363d;">?</div>
+                    <h2 data-id="471" class="text-xl md:text-2xl font-bold" style="color:#f0f6fc;">Quiz Yourself</h2>
+                </div>
+                <p data-id="472" class="text-sm mb-5" style="color:#8b949e;">Click each card to reveal the answer. Test your knowledge before the exam! 🎯</p>
+
+                <div data-id="473" class="space-y-3" id="quiz-cards-fg67">
+                    <!-- Q1 -->
+                    <div data-id="474" class="flashcard rounded-xl p-4 cursor-pointer transition-all" style="background:#161b22; border: 1px solid #30363d;">
+                        <div data-id="475" class="flex items-start gap-3">
+                            <span data-id="476" class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold" style="background:#0d1117; color:#3fb950; border: 2px solid #3fb950;">1</span>
+                            <div data-id="477" class="flex-1">
+                                <p data-id="478" class="text-sm font-semibold mb-1" style="color:#e6edf3;">Which protocol publishes authorized sending IPs in DNS?</p>
+                                <div data-id="479" class="flashcard-answer mt-2 pt-2" style="border-top: 1px solid #30363d;">
+                                    <p data-id="480" class="text-sm font-bold" style="color:#3fb950;">✅ SPF (Sender Policy Framework)</p>
+                                </div>
+                            </div>
+                            <span data-id="481" class="text-xs font-medium no-print flashcard-hint" style="color:#3fb950;">Click to reveal</span>
+                        </div>
+                    </div>
+
+                    <!-- Q2 -->
+                    <div data-id="482" class="flashcard rounded-xl p-4 cursor-pointer transition-all" style="background:#161b22; border: 1px solid #30363d;">
+                        <div data-id="483" class="flex items-start gap-3">
+                            <span data-id="484" class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold" style="background:#0d1117; color:#a371f7; border: 2px solid #a371f7;">2</span>
+                            <div data-id="485" class="flex-1">
+                                <p data-id="486" class="text-sm font-semibold mb-1" style="color:#e6edf3;">Which protocol uses asymmetric cryptography to sign email headers and body?</p>
+                                <div data-id="487" class="flashcard-answer mt-2 pt-2" style="border-top: 1px solid #30363d;">
+                                    <p data-id="488" class="text-sm font-bold" style="color:#a371f7;">✅ DKIM (DomainKeys Identified Mail)</p>
+                                </div>
+                            </div>
+                            <span data-id="489" class="text-xs font-medium no-print flashcard-hint" style="color:#a371f7;">Click to reveal</span>
+                        </div>
+                    </div>
+
+                    <!-- Q3 -->
+                    <div data-id="490" class="flashcard rounded-xl p-4 cursor-pointer transition-all" style="background:#161b22; border: 1px solid #30363d;">
+                        <div data-id="491" class="flex items-start gap-3">
+                            <span data-id="492" class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold" style="background:#0d1117; color:#f0883e; border: 2px solid #f0883e;">3</span>
+                            <div data-id="493" class="flex-1">
+                                <p data-id="494" class="text-sm font-semibold mb-1" style="color:#e6edf3;">What does DMARC alignment mean?</p>
+                                <div data-id="495" class="flashcard-answer mt-2 pt-2" style="border-top: 1px solid #30363d;">
+                                    <p data-id="496" class="text-sm font-bold" style="color:#f0883e;">✅ The From: header domain must match the domain authenticated by SPF or DKIM</p>
+                                </div>
+                            </div>
+                            <span data-id="497" class="text-xs font-medium no-print flashcard-hint" style="color:#f0883e;">Click to reveal</span>
+                        </div>
+                    </div>
+
+                    <!-- Q4 -->
+                    <div data-id="498" class="flashcard rounded-xl p-4 cursor-pointer transition-all" style="background:#161b22; border: 1px solid #30363d;">
+                        <div data-id="499" class="flex items-start gap-3">
+                            <span data-id="500" class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold" style="background:#0d1117; color:#58a6ff; border: 2px solid #58a6ff;">4</span>
+                            <div data-id="501" class="flex-1">
+                                <p data-id="502" class="text-sm font-semibold mb-1" style="color:#e6edf3;">Does TLS encrypt the message content at rest on the server?</p>
+                                <div data-id="503" class="flashcard-answer mt-2 pt-2" style="border-top: 1px solid #30363d;">
+                                    <p data-id="504" class="text-sm font-bold" style="color:#58a6ff;">✅ No — TLS only encrypts the connection (in transit). The message is stored unencrypted on the server.</p>
+                                </div>
+                            </div>
+                            <span data-id="505" class="text-xs font-medium no-print flashcard-hint" style="color:#58a6ff;">Click to reveal</span>
+                        </div>
+                    </div>
+
+                    <!-- Q5 -->
+                    <div data-id="506" class="flashcard rounded-xl p-4 cursor-pointer transition-all" style="background:#161b22; border: 1px solid #30363d;">
+                        <div data-id="507" class="flex items-start gap-3">
+                            <span data-id="508" class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold" style="background:#0d1117; color:#ff7b72; border: 2px solid #ff7b72;">5</span>
+                            <div data-id="509" class="flex-1">
+                                <p data-id="510" class="text-sm font-semibold mb-1" style="color:#e6edf3;">What two things does S/MIME provide that TLS does not?</p>
+                                <div data-id="511" class="flashcard-answer mt-2 pt-2" style="border-top: 1px solid #30363d;">
+                                    <p data-id="512" class="text-sm font-bold" style="color:#ff7b72;">✅ End-to-end content encryption (confidentiality) and digital signing (non-repudiation)</p>
+                                </div>
+                            </div>
+                            <span data-id="513" class="text-xs font-medium no-print flashcard-hint" style="color:#ff7b72;">Click to reveal</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer data-id="514" class="py-8 text-center" style="background:#0d1117; border-top: 1px solid #30363d;">
+        <p data-id="515" class="text-sm font-semibold mb-1" style="color:#e6edf3;">CompTIA Security+ / Network+ Reference</p>
+        <p data-id="516" class="text-xs mb-4" style="color:#6e7681;">Email Security Protocols</p>
+        <button data-id="517" id="print-btn-gh78" class="no-print inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white transition-colors" style="background:#58a6ff;">
+            <i data-id="518" data-lucide="printer" class="w-4 h-4"></i>
+            Print This Sheet
+        </button>
+        <p data-id="519" class="text-xs mt-6" style="color:#484f58;">Made by Copilot</p>
+    </footer>
+
+    <script>
+        // Icons — progressive enhancement
+        if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") {
+            lucide.createIcons();
+        }
+
+        // --- Navigation: smooth scroll & active state ---
+        const navButtons = document.querySelectorAll('.nav-btn, .nav-btn-mobile');
+        const sections = document.querySelectorAll('section[id]');
+
+        navButtons.forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var targetId = btn.getAttribute('data-target');
+                var target = document.getElementById(targetId);
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                // Close mobile menu
+                var mobileMenu = document.getElementById('mobile-menu-de45');
+                if (mobileMenu) mobileMenu.classList.add('hidden');
+            });
+        });
+
+        // Active nav highlight on scroll
+        function updateActiveNav() {
+            var scrollY = window.scrollY + 80;
+            var currentSection = '';
+            sections.forEach(function(section) {
+                if (section.offsetTop <= scrollY) {
+                    currentSection = section.getAttribute('id');
+                }
+            });
+            document.querySelectorAll('.nav-btn').forEach(function(btn) {
+                btn.classList.toggle('active', btn.getAttribute('data-target') === currentSection);
+            });
+        }
+        window.addEventListener('scroll', updateActiveNav);
+        updateActiveNav();
+
+        // --- Mobile menu toggle ---
+        var mobileMenuBtn = document.getElementById('mobile-menu-btn-cd34');
+        var mobileMenu = document.getElementById('mobile-menu-de45');
+        var mobileMenuClose = document.getElementById('mobile-menu-close-ef56');
+
+        if (mobileMenuBtn) {
+            mobileMenuBtn.addEventListener('click', function() {
+                mobileMenu.classList.remove('hidden');
+            });
+        }
+        if (mobileMenuClose) {
+            mobileMenuClose.addEventListener('click', function() {
+                mobileMenu.classList.add('hidden');
+            });
+        }
+
+        // --- Expandable CompTIA Exam Tips ---
+        document.querySelectorAll('.tip-toggle').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var tip = btn.nextElementSibling;
+                if (tip && tip.classList.contains('exam-tip')) {
+                    tip.classList.toggle('open');
+                    var chevron = btn.querySelector('.tip-chevron');
+                    if (chevron) {
+                        chevron.style.transform = tip.classList.contains('open') ? 'rotate(180deg)' : 'rotate(0deg)';
+                    }
+                }
+            });
+        });
+
+        // --- Quiz flashcards ---
+        document.querySelectorAll('.flashcard').forEach(function(card) {
+            card.addEventListener('click', function() {
+                var answer = card.querySelector('.flashcard-answer');
+                var hint = card.querySelector('.flashcard-hint');
+                if (answer) {
+                    answer.classList.toggle('show');
+                }
+                if (hint) {
+                    hint.textContent = answer && answer.classList.contains('show') ? 'Click to hide' : 'Click to reveal';
+                }
+            });
+        });
+
+        // --- Print button ---
+        var printBtn = document.getElementById('print-btn-gh78');
+        if (printBtn) {
+            printBtn.addEventListener('click', function() {
+                window.print();
+            });
+        }
+    </script>
+</body>
+</html>

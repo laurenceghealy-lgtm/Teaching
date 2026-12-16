@@ -1,0 +1,248 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security+ Jeopardy</title>
+    <style>
+        body {
+            background-color: #001f3f;
+            color: #FFD700;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px #000;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .category-header {
+            font-size: 1.1em;
+            font-weight: bold;
+            text-transform: uppercase;
+            padding: 15px 5px;
+            background-color: #001122;
+            border: 2px solid #FFD700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 60px;
+            text-shadow: 1px 1px 2px #000;
+        }
+        .question-cell {
+            background-color: #003366;
+            color: #FFD700;
+            font-size: 2em;
+            font-weight: bold;
+            padding: 30px 10px;
+            cursor: pointer;
+            border: 2px solid #FFD700;
+            border-radius: 4px;
+            transition: background-color 0.2s, transform 0.1s;
+            text-shadow: 2px 2px 4px #000;
+        }
+        .question-cell:hover {
+            background-color: #004080;
+            transform: scale(1.02);
+        }
+        .question-cell.answered {
+            visibility: hidden;
+        }
+        /* Modal Styles */
+        #modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 17, 34, 0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        #modal-content {
+            max-width: 800px;
+            text-align: center;
+        }
+        .modal-text {
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            line-height: 1.4;
+            text-shadow: 2px 2px 4px #000;
+        }
+        .modal-answer {
+            font-size: 2em;
+            color: #ffffff;
+            display: none;
+            margin-bottom: 40px;
+            font-style: italic;
+        }
+        button {
+            background-color: #FFD700;
+            color: #001f3f;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+            margin: 10px;
+            text-transform: uppercase;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #ffea00;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>CompTIA Security+ Jeopardy Study Quiz</h1>
+    
+    <div class="board" id="jeopardy-board">
+        <!-- The board will be populated by JavaScript -->
+    </div>
+
+    <!-- Question Modal -->
+    <div id="modal">
+        <div id="modal-content">
+            <div class="modal-text" id="modal-question"></div>
+            <div class="modal-answer" id="modal-answer"></div>
+            <button id="btn-show-answer" onclick="showAnswer()">Show Answer</button>
+            <button id="btn-close-modal" style="display:none;" onclick="closeModal()">Back to Board</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+    {
+        category: "Threats and Vulnerabilities",
+        questions: [
+            { points: 100, q: "This type of malware does not require another file or program to spread through a network.", a: "What is a Worm?" },
+            { points: 200, q: "A vulnerability exploited before a patch is released.", a: "What is a zero-day?" },
+            { points: 300, q: "Spoofing a legitimate SSID to trick users to join a malicious WAP", a: "What is an Evil Twin?" },
+            { points: 400, q: "An unparameterized input allowing for unauthorized data retrieval and manipulation.", a: "What is SQL injection?" },
+            { points: 500, q: "Exploiting a bug or misconfiguration to gain higher-level access rights than originally authorized.", a: "What is Privilege Escalation?" }
+        ]
+    },
+    {
+        category: "More Threats and Vulnerabilities",
+        questions: [
+            { points: 100, q: "This type of malware disguises itself as legitimate software.", a: "What is a Trojan?" },
+            { points: 200, q: "This attack tricks users into revealing sensitive information via fake and misleading emails.", a: "What is a phishing?" },
+            { points: 300, q: "This vulnerability allows attackers to inject malicious code into a client’s browser.", a: "What is a Cross-Site Scripting?" },
+            { points: 400, q: "This type of attack intercepts communication between two parties.", a: "What is an On-Path Attack?" },
+            { points: 500, q: "This technique involves exploiting a buffer to overwrite memory.", a: "What is a Buffer Overflow?" }
+        ]
+    },
+    {
+        category: "Governance, Risk & Compliance",
+        questions: [
+            { points: 100, q: "This document outlines what can and cannot be done with organizational resources.", a: "What is an AUP (Acceptable Use Policy)?" },
+            { points: 200, q: "This process identifies and evaluates likelihood and impact of potential threats to assets.", a: "What is risk assessment?" },
+            { points: 300, q: "This department is responsible for monitoring, detecting, and responding to security incidents across an organization’s IT infrastructure.", a: "What is a Security Operations Center (SOC)?" },
+            { points: 400, q: "This organizational framework helps organizations manage cybersecurity using a risk-based approch.", a: "What is the NIST Cybersecurity Framework?" },
+            { points: 500, q: "This term describes the likelihood and impact of a threat.", a: "What is risk?" }
+        ]
+    },
+    {
+        category: "Security Principles",
+        questions: [
+            { points: 100, q: "This security access model grants permissions based on roles within an organization.", a: "What is RBAC (Role-Based Access Control)?" },
+            { points: 200, q: "This security control is the primary mitigation against credential theft.", a: "What is multifactor authentication?" },
+            { points: 300, q: "This XML based standard enables single sign-on across systems.", a: "What is Security Assertion Markup Language (SAML)?" },
+            { points: 400, q: "This principle ensures users have the minimum permissions necessary for their job.", a: "What is least privilege?" },
+            { points: 500, q: "This strategy layers multiple security controls so that if one fails, others still protect the asset.", a: "What is Defense in Depth?" }
+        ]
+    },
+    {
+        category: "Security Tools and Teams",
+        questions: [
+            { points: 100, q: "This tool passively monitors network traffic for suspicious activity and sends alerts.", a: "What is an IDS (Intrusion Detection System)?" },
+            { points: 200, q: "This platform integrates security tools and uses automated playbooks to streamline incident investigation and response.", a: "What is SOAR (Security Orchestration, Automation, and Response)?" },
+            { points: 300, q: "This team simulates attacks to test defenses.", a: "What is a Red Team?" },
+            { points: 400, q: "This team defends against simulated or real attacks.", a: "What is a Blue Team?" },
+            { points: 500, q: "This centralized platform aggregates logs and alerts for analysis.", a: "What is a SIEM (Security Information and Event Management)?" }
+        ]
+    },
+    {
+        category: "Cryptography",
+        questions: [
+            { points: 100, q: "This symmetric encryption algorithm is commonly used for encrypting bulk data.", a: "What is AES (Advanced Encryption Standard)?" },
+            { points: 200, q: "What CIA security principle is provided by encrypting data.", a: "What is Confidentiality?" },
+            { points: 300, q: "This cryptographic function encodes data into a fixed length output that is irreversible.", a: "What is hashing?" },
+            { points: 400, q: "This cryptographic protocol replaced SSL to provide authentication, integrity, and encryption for data in transit across networks.", a: "What is Transport Layer Security (TLS)?" },
+            { points: 500, q: "This CIA principle ensures that data has not been altered.", a: "What is Integrity?" }
+        ]
+    },
+];
+
+        const board = document.getElementById('jeopardy-board');
+        let currentCell = null;
+
+        // Render Category Headers
+        quizData.forEach(cat => {
+            const header = document.createElement('div');
+            header.className = 'category-header';
+            header.innerText = cat.category;
+            board.appendChild(header);
+        });
+
+        // Render Question Grid (Row by Row for CSS Grid)
+        for (let row = 0; row < 5; row++) {
+            quizData.forEach((cat, colIndex) => {
+                const q = cat.questions[row];
+                const cell = document.createElement('div');
+                cell.className = 'question-cell';
+                cell.innerText = q.points;
+                cell.onclick = () => openModal(q.q, q.a, cell);
+                board.appendChild(cell);
+            });
+        }
+
+        // Modal Logic
+        function openModal(questionText, answerText, cellElement) {
+            currentCell = cellElement;
+            document.getElementById('modal-question').innerText = questionText;
+            document.getElementById('modal-answer').innerText = answerText;
+            
+            // Reset visibility
+            document.getElementById('modal-answer').style.display = 'none';
+            document.getElementById('btn-show-answer').style.display = 'inline-block';
+            document.getElementById('btn-close-modal').style.display = 'none';
+            
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function showAnswer() {
+            document.getElementById('modal-answer').style.display = 'block';
+            document.getElementById('btn-show-answer').style.display = 'none';
+            document.getElementById('btn-close-modal').style.display = 'inline-block';
+            
+            if(currentCell) {
+                currentCell.classList.add('answered');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+            currentCell = null;
+        }
+    </script>
+</body>
+</html>

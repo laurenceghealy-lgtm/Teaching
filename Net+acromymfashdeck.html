@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Network Acronym Flashcards</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    h1 {
+      margin-bottom: 8px;
+    }
+    #controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 0;
+      justify-content: center;
+    }
+    button, select {
+      padding: 6px 10px;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button {
+      background: #2563eb;
+      color: #f9fafb;
+    }
+    button.secondary {
+      background: #4b5563;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    select {
+      background: #1f2937;
+      color: #e5e7eb;
+    }
+
+    /* CARD */
+    #card {
+      width: 420px;
+      height: 220px;
+      margin-top: 20px;
+      perspective: 1000px;
+    }
+    #cardInner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s ease;
+    }
+    #card.flipped #cardInner {
+      transform: rotateY(180deg);
+    }
+    .cardFace {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 12px;
+      background: #1f2937;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+    }
+    #cardBack {
+      transform: rotateY(180deg);
+      background: #0f766e;
+    }
+    #cardFrontText {
+      font-size: 50px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    #cardBackText {
+      font-size: 40px;
+      margin-top: 10px;
+    }
+
+    #meta {
+      margin-top: 15px;
+      font-size: 14px;
+      color: #9ca3af;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>Network Acronym Flashcards</h1>
+
+  <div id="controls">
+    <button id="prevBtn" class="secondary">Previous</button>
+    <button id="nextBtn" class="secondary">Next</button>
+
+    <button id="flipBtn">Flip Card</button>
+
+    <button id="startBtn">Start Auto-Run</button>
+    <button id="stopBtn" class="secondary" disabled>Stop Auto-Run</button>
+
+    <label>
+      Interval:
+      <select id="intervalSelect">
+        <option value="2000">2s</option>
+        <option value="3000" selected>3s</option>
+        <option value="5000">5s</option>
+        <option value="8000">8s</option>
+        <option value="10000">10s</option>
+      </select>
+    </label>
+  </div>
+
+  <div id="card">
+    <div id="cardInner">
+      <div id="cardFront" class="cardFace">
+        <div id="cardFrontText"></div>
+      </div>
+      <div id="cardBack" class="cardFace">
+        <div id="cardBackText"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="meta"></div>
+
+  <script>
+    const cards = [
+  {front: "ACL", back: "Access Control List"},
+  {front: "AH", back: "Authentication Header"},
+  {front: "AP", back: "Access Point"},
+  {front: "API", back: "Application Programming Interface"},
+  {front: "APIPA", back: "Automatic Private Internet Protocol Addressing"},
+  {front: "ARP", back: "Address Resolution Protocol"},
+  {front: "AUP", back: "Acceptable Use Policy"},
+  {front: "BGP", back: "Border Gateway Protocol"},
+  {front: "BNC", back: "Bayonet Neill–Concelman"},
+  {front: "BSSID", back: "Basic Service Set Identifier"},
+  {front: "BYOD", back: "Bring Your Own Device"},
+  {front: "CAM", back: "Content-addressable Memory"},
+  {front: "CDN", back: "Content Delivery Network"},
+  {front: "CDP", back: "Cisco Discovery Protocol"},
+  {front: "CIA", back: "Confidentiality, Integrity, and Availability"},
+  {front: "CIDR", back: "Classless Inter-domain Routing"},
+  {front: "CLI", back: "Command-line Interface"},
+  {front: "CNAME", back: "Canonical Name"},
+  {front: "CPU", back: "Central Processing Unit"},
+  {front: "CRC", back: "Cyclic Redundancy Check"},
+  {front: "DAC", back: "Direct Attach Copper"},
+  {front: "DAS", back: "Direct-attached Storage"},
+  {front: "DCI", back: "Data Center Interconnect"},
+  {front: "DDoS", back: "Distributed Denial-of-service"},
+  {front: "DHCP", back: "Dynamic Host Configuration Protocol"},
+  {front: "DLP", back: "Data Loss Prevention"},
+  {front: "DNS", back: "Domain Name System"},
+  {front: "DNSSEC", back: "Domain Name System Security Extensions"},
+  {front: "DoH", back: "DNS over Hypertext Transfer Protocol Secure"},
+  {front: "DoS", back: "Denial-of-service"},
+  {front: "DoT", back: "DNS over Transport Layer Security"},
+  {front: "DR", back: "Disaster Recovery"},
+  {front: "EAPoL", back: "Extensible Authentication Protocol over LAN"},
+  {front: "EIGRP", back: "Enhanced Interior Gateway Routing Protocol"},
+  {front: "EOL", back: "End-of-life"},
+  {front: "EOS", back: "End-of-support"},
+  {front: "ESP", back: "Encapsulating Security Payload"},
+  {front: "ESSID", back: "Extended Service Set Identifier"},
+  {front: "EULA", back: "End User License Agreement"},
+  {front: "FC", back: "Fibre Channel"},
+  {front: "FHRP", back: "First Hop Redundancy Protocol"},
+  {front: "FTP", back: "File Transfer Protocol"},
+  {front: "GDPR", back: "General Data Protection Regulation"},
+  {front: "GRE", back: "Generic Routing Encapsulation"},
+  {front: "GUI", back: "Graphical User Interface"},
+  {front: "HTTP", back: "Hypertext Transfer Protocol"},
+  {front: "HTTPS", back: "Hypertext Transfer Protocol Secure"},
+  {front: "IaaS", back: "Infrastructure as a Service"},
+  {front: "IaC", back: "Infrastructure as Code"},
+  {front: "IAM", back: "Identity and Access Management"},
+  {front: "ICMP", back: "Internet Control Message Protocol"},
+  {front: "ICS", back: "Industrial Control System"},
+  {front: "IDF", back: "Intermediate Distribution Frame"},
+  {front: "IDS", back: "Intrusion Detection System"},
+  {front: "IoT", back: "Internet of Things"},
+  {front: "IIoT", back: "Industrial Internet of Things"},
+  {front: "IKE", back: "Internet Key Exchange"},
+  {front: "IP", back: "Internet Protocol"},
+  {front: "IPAM", back: "Internet Protocol Address Management"},
+  {front: "IPS", back: "Intrusion Prevention System"},
+  {front: "IPSec", back: "Internet Protocol Security"},
+  {front: "IS-IS", back: "Intermediate System to Intermediate System"},
+  {front: "LACP", back: "Link Aggregation Control Protocol"},
+  {front: "LAN", back: "Local Area Network"},
+  {front: "LC", back: "Local Connector"},
+  {front: "LDAP", back: "Lightweight Directory Access Protocol"},
+  {front: "LDAPS", back: "Lightweight Directory Access Protocol over SSL"},
+  {front: "LLDP", back: "Link Layer Discovery Protocol"},
+
+  {front: "MAC", back: "Media Access Control"},
+  {front: "MDF", back: "Main Distribution Frame"},
+  {front: "MDIX", back: "Medium Dependent Interface Crossover"},
+  {front: "MFA", back: "Multifactor Authentication"},
+  {front: "MIB", back: "Management Information Base"},
+  {front: "MPO", back: "Multifiber Push On"},
+  {front: "MTBF", back: "Mean Time Between Failure"},
+  {front: "MTTR", back: "Mean Time To Repair"},
+  {front: "MTU", back: "Maximum Transmission Unit"},
+  {front: "MX", back: "Mail Exchange"},
+  {front: "NAC", back: "Network Access Control"},
+  {front: "NAS", back: "Network-attached Storage"},
+  {front: "NAT", back: "Network Address Translation"},
+  {front: "NFV", back: "Network Functions Virtualization"},
+  {front: "NIC", back: "Network Interface Cards"},
+  {front: "NS", back: "Name Server"},
+  {front: "NTP", back: "Network Time Protocol"},
+  {front: "NTS", back: "Network Time Security"},
+  {front: "OS", back: "Operating System"},
+  {front: "OSPF", back: "Open Shortest Path First"},
+  {front: "OSI", back: "Open Systems Interconnection"},
+  {front: "OT", back: "Operational Technology"},
+  {front: "PaaS", back: "Platform as a Service"},
+  {front: "PAT", back: "Port Address Translation"},
+  {front: "PCI DSS", back: "Payment Card Industry Data Security Standards"},
+  {front: "PDU", back: "Power Distribution Unit"},
+  {front: "PKI", back: "Public Key Infrastructure"},
+  {front: "PoE", back: "Power over Ethernet"},
+  {front: "PSK", back: "Pre-shared Key"},
+  {front: "PTP", back: "Precision Time Protocol"},
+  {front: "PTR", back: "Pointer"},
+  {front: "QoS", back: "Quality of Service"},
+  {front: "QSFP", back: "Quad Small Form-factor Pluggable"},
+  {front: "RADIUS", back: "Remote Authentication Dial-in User Service"},
+  {front: "RDP", back: "Remote Desktop Protocol"},
+  {front: "RFID", back: "Radio Frequency Identifier"},
+  {front: "RIP", back: "Routing Information Protocol"},
+  {front: "RJ", back: "Registered Jack"},
+  {front: "RPO", back: "Recovery Point Objective"},
+  {front: "RSTP", back: "Rapid Spanning Tree Protocol"},
+  {front: "RTO", back: "Recovery Time Objective"},
+  {front: "RX", back: "Receiver"},
+  {front: "SaaS", back: "Software as a Service"},
+  {front: "SAML", back: "Security Assertion Markup Language"},
+  {front: "SAN", back: "Storage Area Network"},
+  {front: "SASE", back: "Secure Access Service Edge"},
+  {front: "SC", back: "Subscriber Connector"}
+    ];
+
+    let currentIndex = 0;
+    let flipped = false;
+    let autoRunTimer = null;
+
+    const cardEl = document.getElementById("card");
+    const frontTextEl = document.getElementById("cardFrontText");
+    const backTextEl = document.getElementById("cardBackText");
+    const metaEl = document.getElementById("meta");
+
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const flipBtn = document.getElementById("flipBtn");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const intervalSelect = document.getElementById("intervalSelect");
+
+    function renderCard() {
+      const card = cards[currentIndex];
+      frontTextEl.textContent = card.front;
+      backTextEl.textContent = card.back;
+      cardEl.classList.toggle("flipped", flipped);
+      metaEl.textContent = `Card ${currentIndex + 1} of ${cards.length}`;
+    }
+
+    function nextCard() {
+      currentIndex = (currentIndex + 1) % cards.length;
+      flipped = false;
+      renderCard();
+    }
+
+    function prevCard() {
+      currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+      flipped = false;
+      renderCard();
+    }
+
+    function flipCard() {
+      flipped = !flipped;
+      renderCard();
+    }
+
+    function startAutoRun() {
+      if (autoRunTimer) return;
+      const interval = parseInt(intervalSelect.value, 10) || 3000;
+      autoRunTimer = setInterval(() => {
+        if (!flipped) {
+          flipCard();
+        } else {
+          nextCard();
+        }
+      }, interval);
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+    }
+
+    function stopAutoRun() {
+      if (autoRunTimer) {
+        clearInterval(autoRunTimer);
+        autoRunTimer = null;
+      }
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    }
+
+    prevBtn.addEventListener("click", prevCard);
+    nextBtn.addEventListener("click", nextCard);
+    flipBtn.addEventListener("click", flipCard);
+    cardEl.addEventListener("click", flipCard);
+
+    startBtn.addEventListener("click", startAutoRun);
+    stopBtn.addEventListener("click", stopAutoRun);
+
+    renderCard();
+  </script>
+</body>
+</html>

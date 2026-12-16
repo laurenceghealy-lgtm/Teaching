@@ -1,0 +1,248 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network+ Jeopardy</title>
+    <style>
+        body {
+            background-color: #001f3f;
+            color: #FFD700;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px #000;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .category-header {
+            font-size: 1.1em;
+            font-weight: bold;
+            text-transform: uppercase;
+            padding: 15px 5px;
+            background-color: #001122;
+            border: 2px solid #FFD700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 60px;
+            text-shadow: 1px 1px 2px #000;
+        }
+        .question-cell {
+            background-color: #003366;
+            color: #FFD700;
+            font-size: 2em;
+            font-weight: bold;
+            padding: 30px 10px;
+            cursor: pointer;
+            border: 2px solid #FFD700;
+            border-radius: 4px;
+            transition: background-color 0.2s, transform 0.1s;
+            text-shadow: 2px 2px 4px #000;
+        }
+        .question-cell:hover {
+            background-color: #004080;
+            transform: scale(1.02);
+        }
+        .question-cell.answered {
+            visibility: hidden;
+        }
+        /* Modal Styles */
+        #modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 17, 34, 0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        #modal-content {
+            max-width: 800px;
+            text-align: center;
+        }
+        .modal-text {
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            line-height: 1.4;
+            text-shadow: 2px 2px 4px #000;
+        }
+        .modal-answer {
+            font-size: 2em;
+            color: #ffffff;
+            display: none;
+            margin-bottom: 40px;
+            font-style: italic;
+        }
+        button {
+            background-color: #FFD700;
+            color: #001f3f;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+            margin: 10px;
+            text-transform: uppercase;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #ffea00;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>CompTIA Network+ N10-009 Jeopardy Study Quiz</h1>
+    
+    <div class="board" id="jeopardy-board">
+        <!-- The board will be populated by JavaScript -->
+    </div>
+
+    <!-- Question Modal -->
+    <div id="modal">
+        <div id="modal-content">
+            <div class="modal-text" id="modal-question"></div>
+            <div class="modal-answer" id="modal-answer"></div>
+            <button id="btn-show-answer" onclick="showAnswer()">Show Answer</button>
+            <button id="btn-close-modal" style="display:none;" onclick="closeModal()">Back to Board</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                category: "Network Attack Types",
+                questions: [
+                    { points: 100, q: "What type of malware acts as a network of compromised devices?", a: "Botnet" },
+                    { points: 200, q: "What term describes a host, network, file, or credential set up to lure attackers away from valuable assets?", a: "Honeypot" },
+                    { points: 300, q: "What type of threat acts as a rogue access point advertising a similar network name (SSID) to a legitimate one?", a: "Evil twin" },
+                    { points: 400, q: "What type of attack exploits a vulnerability before the developer knows about it or has released a patch?", a: "Zero-day" },
+                    { points: 500, q: "What term describes the injection of spoofed MAC:IP mappings into the victim cache?", a: "ARP poisoning" }
+                ]
+            },
+            {
+                category: "GRC",
+                questions: [
+                    { points: 100, q: "What provisions and requirements protect the personal data of European Union (EU) citizens?", a: "General Data Protection Regulation (GDPR)" },
+                    { points: 200, q: "What standard must be followed to secure payment card data?", a: "Payment Card Industry Data Security Standard (PCI DSS)" },
+                    { points: 300, q: "What security process provides identification, authentication, and authorization mechanisms?", a: "Identity and access management (IAM)" },
+                    { points: 400, q: "What is the process of thoroughly and completely removing data from a storage medium so file remnants cannot be recovered?", a: "Sanitization" },
+                    { points: 500, q: "What access control model is based on the primacy of the resource creator, who has full control to grant rights to others?", a: "Discretionary access control (DAC)" }
+                ]
+            },
+            {
+                category: "Cloud Computing",
+                questions: [
+                    { points: 100, q: "What term describes a cloud deployment that uses both private and public elements?", a: "Hybrid cloud" },
+                    { points: 200, q: "What cloud service model provisions application and database services as a platform for development of apps?", a: "Platform as a Service (PaaS)" },
+                    { points: 300, q: "What cloud deployment model provides services over a shared network like the Internet?", a: "Public (or multitenant) cloud" },
+                    { points: 400, q: "What capability allows a cloud provider to automatically provision and deprovision resources for an end user?", a: "Cloud scalability and elasticity" },
+                    { points: 500, q: "What cloud concept supports allows a CSP to isolate tenant network with a public cloud infrastructure?", a: "Virtual private cloud (VPC)" }
+                ]
+            },
+            {
+                category: "Encryption",
+                questions: [
+                    { points: 100, q: "What term refers to data while it is being transmitted over a network?", a: "Data in transit" },
+                    { points: 200, q: "What type of cryptography uses a key pair consisting of a public key and a private key?", a: "Asymmetric encryption" },
+                    { points: 300, q: "What secure authentication encryption protocol relies on digital certificates to create secure connections?", a: "Transport Layer Security (SSL)" },
+                    { points: 400, q: "What is the purpose of attaching a digital signature?", a: "To provide Non-Repudiation" },
+                    { points: 500, q: "What type of digital certificate is signed by the entity that issued it, rather than by a Certificate Authority (CA)?", a: "Self-signed certificate" }
+                ]
+            },
+            {
+                category: "Routing Protocols",
+                questions: [
+                    { points: 100, q: "What IP-level protocol is used for reporting errors and status information to support troubleshooting utilities like ping?", a: "Internet Control Message Protocol (ICMP)" },
+                    { points: 200, q: "What routing table entry falls under the category of subnets for which the router has a local interface?", a: "Directly connected route" },
+                    { points: 300, q: "Which dynamic routing protocol is a distance vector routing protocol that considers only the next hop?", a: "Routing Information Protocol (RIP)" },
+                    { points: 400, q: "What term describes a network under the administrative control of a single owner?", a: "Autonomous system (AS)" },
+                    { points: 500, q: "Which dynamic routing protocol uses a link state algorithm and a hierarchical topology?", a: "Open Shortest Path First (OSPF)" }
+                ]
+            },
+            {
+                category: "Network Services",
+                questions: [
+                    { points: 100, q: "What port number is used for HTTP (HyperText Transfer Protocol)?", a: "80" },
+                    { points: 200, q: "What provides an automatic method for a host to obtain an IPv4 address, subnet mask, and other settings?", a: "Dynamic Host Configuration Protocol (DHCP)" },
+                    { points: 300, q: "What Microsoft terminology refers to the 169.254.0.0/16 address range used when DHCP is unavailable?", a: "Automatic Private IP Addressing (APIPA)" },
+                    { points: 400, q: "What command on a Windows host without any switches displays the IP address, subnet mask, and default gateway for all network interfaces?", a: "ipconfig" },
+                    { points: 500, q: "What type of service is used on Windows networks for file and print shareing services?", a: "Server Message Block (SMB)" }
+                ]
+            }
+        ];
+
+        const board = document.getElementById('jeopardy-board');
+        let currentCell = null;
+
+        // Render Category Headers
+        quizData.forEach(cat => {
+            const header = document.createElement('div');
+            header.className = 'category-header';
+            header.innerText = cat.category;
+            board.appendChild(header);
+        });
+
+        // Render Question Grid (Row by Row for CSS Grid)
+        for (let row = 0; row < 5; row++) {
+            quizData.forEach((cat, colIndex) => {
+                const q = cat.questions[row];
+                const cell = document.createElement('div');
+                cell.className = 'question-cell';
+                cell.innerText = q.points;
+                cell.onclick = () => openModal(q.q, q.a, cell);
+                board.appendChild(cell);
+            });
+        }
+
+        // Modal Logic
+        function openModal(questionText, answerText, cellElement) {
+            currentCell = cellElement;
+            document.getElementById('modal-question').innerText = questionText;
+            document.getElementById('modal-answer').innerText = answerText;
+            
+            // Reset visibility
+            document.getElementById('modal-answer').style.display = 'none';
+            document.getElementById('btn-show-answer').style.display = 'inline-block';
+            document.getElementById('btn-close-modal').style.display = 'none';
+            
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function showAnswer() {
+            document.getElementById('modal-answer').style.display = 'block';
+            document.getElementById('btn-show-answer').style.display = 'none';
+            document.getElementById('btn-close-modal').style.display = 'inline-block';
+            
+            if(currentCell) {
+                currentCell.classList.add('answered');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+            currentCell = null;
+        }
+    </script>
+</body>
+</html>
