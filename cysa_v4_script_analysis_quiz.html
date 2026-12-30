@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CySA+ v4 Script Analysis Quiz</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cyber: {
+              bg: '#0b1120',
+              card: '#111827',
+              surface: '#1e293b',
+              border: '#334155',
+              cyan: '#06b6d4',
+              blue: '#3b82f6',
+              emerald: '#10b981',
+              rose: '#f43f5e',
+              amber: '#f59e0b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.08) 0px, transparent 50%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    /* Custom subtle scrollbar for code blocks */
+    .code-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .code-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 4px;
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    .code-scroll::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Smooth fade-in animation */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+
+    /* Syntax highlight utility classes */
+    .tok-kw { color: #c084fc; font-weight: 500; }   /* keywords */
+    .tok-fn { color: #38bdf8; }                     /* functions / cmdlets */
+    .tok-str { color: #34d399; }                    /* strings */
+    .tok-flag { color: #fbbf24; }                   /* flags / parameters */
+    .tok-cmt { color: #64748b; font-style: italic; }/* comments */
+    .tok-num { color: #fb7185; }                    /* numbers */
+    .tok-op { color: #94a3b8; }                     /* operators */
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200 flex flex-col">
+
+  <!-- Top Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="returnToStart()" title="Return to Start Screen">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          <!-- Shield SVG Icon -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">CySA+ v4 Script Lab</h1>
+          <p class="text-xs text-slate-400">CS0-004 / v4 Analyst Script Analysis Quiz</p>
+        </div>
+      </div>
+
+      <div id="header-score-pill" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700/80 text-xs sm:text-sm font-medium text-slate-300">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Score: <strong id="live-score" class="text-white">0</strong> / <span id="live-total">0</span></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+    <!-- ==================== START SCREEN ==================== -->
+    <section id="start-screen" class="animate-fade-in">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-10 shadow-2xl">
+        <div class="max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 mb-4">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            Exam Readiness Practice
+          </span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
+            Decode the Script. Think Like an Analyst.
+          </h2>
+          <p class="text-slate-400 text-sm sm:text-base leading-relaxed mb-8">
+            Sharpen your ability to quickly read and identify <strong class="text-slate-200">PowerShell</strong>, <strong class="text-slate-200">Bash</strong>, <strong class="text-slate-200">Python</strong>, <strong class="text-slate-200">SQL</strong>, and <strong class="text-slate-200">Nmap / CLI</strong> snippets commonly encountered in security operations and on the CompTIA CySA+ exam.
+          </p>
+        </div>
+
+        <!-- Category Filter Selection -->
+        <div class="mb-8">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+            Select Script Category
+          </label>
+          <div id="category-filters" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Options & Start Button -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-slate-800">
+          <label class="inline-flex items-center gap-3 cursor-pointer select-none">
+            <input id="shuffle-toggle" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-cyan-500/40 focus:ring-offset-0" />
+            <span class="text-sm text-slate-300">Shuffle questions &amp; answer choices</span>
+          </label>
+
+          <button
+            id="start-btn"
+            onclick="startQuiz()"
+            class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold shadow-lg shadow-cyan-500/25 transition-all active:scale-[0.98] cursor-pointer"
+          >
+            <span>Start Quiz</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Feature Highlights -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+        <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4">
+          <div class="text-cyan-400 font-semibold text-sm mb-1">15 Realistic Scenarios</div>
+          <p class="text-xs text-slate-400">Covers log triage, network reconnaissance, threat hunting, file hashing, and suspicious execution patterns.</p>
+        </div>
+        <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4">
+          <div class="text-emerald-400 font-semibold text-sm mb-1">Analyst Explanations</div>
+          <p class="text-xs text-slate-400">Every answer includes a concise breakdown of key flags, cmdlets, or functions and why they matter.</p>
+        </div>
+        <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4">
+          <div class="text-blue-400 font-semibold text-sm mb-1">Readiness Tracking</div>
+          <p class="text-xs text-slate-400">Track category-level accuracy with a 75% pass-readiness benchmark at the end of each run.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== QUIZ SCREEN ==================== -->
+    <section id="quiz-screen" class="hidden animate-fade-in">
+      <!-- Progress Bar & Question Meta -->
+      <div class="mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2.5">
+            <span id="question-counter" class="text-sm font-semibold text-white">Question 1 of 15</span>
+            <span id="category-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border">PowerShell</span>
+          </div>
+          <button
+            onclick="returnToStart()"
+            class="text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+          >
+            Change Category
+          </button>
+        </div>
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-300 ease-out" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl">
+        <h2 id="question-prompt" class="text-lg sm:text-xl font-bold text-white leading-snug mb-5">
+          What is the primary purpose of the following script?
+        </h2>
+
+        <!-- Code Terminal Block -->
+        <div class="rounded-xl overflow-hidden border border-slate-700/80 bg-[#0d1322] mb-6 shadow-inner">
+          <div class="flex items-center justify-between px-4 py-2 bg-slate-800/80 border-b border-slate-700/80">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+              <span id="terminal-filename" class="ml-2 text-xs font-mono text-slate-400">snippet.ps1</span>
+            </div>
+            <button
+              onclick="copySnippet()"
+              id="copy-btn"
+              class="text-xs font-medium text-slate-400 hover:text-cyan-400 flex items-center gap-1 transition-colors cursor-pointer"
+              title="Copy snippet"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+              </svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <pre class="code-scroll p-4 sm:p-5 overflow-x-auto text-xs sm:text-sm font-mono leading-relaxed text-slate-100"><code id="code-block"></code></pre>
+        </div>
+
+        <!-- Answer Options -->
+        <div id="options-container" class="grid grid-cols-1 gap-3">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Immediate Feedback Box -->
+        <div id="feedback-box" class="hidden mt-6 rounded-xl p-4 sm:p-5 border animate-fade-in">
+          <div class="flex items-start gap-3">
+            <div id="feedback-icon" class="mt-0.5 shrink-0"></div>
+            <div class="flex-1 min-w-0">
+              <h3 id="feedback-title" class="text-sm sm:text-base font-bold mb-1">Correct!</h3>
+              <p id="feedback-text" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Navigation -->
+        <div class="mt-6 pt-5 border-t border-slate-800 flex items-center justify-between gap-4">
+          <span id="hint-text" class="text-xs text-slate-500">Select an option to verify your analysis.</span>
+          <button
+            id="next-btn"
+            onclick="nextQuestion()"
+            class="hidden items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
+          >
+            <span id="next-btn-label">Next Question</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RESULTS SCREEN ==================== -->
+    <section id="results-screen" class="hidden animate-fade-in">
+      <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-6 sm:p-10 shadow-2xl">
+        <div class="text-center max-w-xl mx-auto mb-8">
+          <div id="readiness-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-4 border">
+            <!-- Populated by JS -->
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white mb-2">
+            Quiz Complete
+          </h2>
+          <p id="results-subtitle" class="text-slate-400 text-sm sm:text-base">
+            Here is your CySA+ script analysis breakdown.
+          </p>
+        </div>
+
+        <!-- Score Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5 text-center">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Final Score</div>
+            <div id="result-score" class="text-3xl font-extrabold text-white">0 / 0</div>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5 text-center">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Percentage</div>
+            <div id="result-percent" class="text-3xl font-extrabold text-cyan-400">0%</div>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5 text-center">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Target Readiness</div>
+            <div id="result-status" class="text-xl font-bold mt-1.5">—</div>
+          </div>
+        </div>
+
+        <!-- Category Breakdown -->
+        <div class="mb-8">
+          <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-4">Category Breakdown</h3>
+          <div id="category-breakdown" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-6 border-t border-slate-800">
+          <button
+            onclick="retakeQuiz(true)"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold shadow-lg shadow-cyan-500/20 transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span>Retake Quiz (Shuffled)</span>
+          </button>
+          <button
+            onclick="returnToStart()"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition-all cursor-pointer"
+          >
+            <span>Choose Another Category</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="border-t border-slate-800/60 py-5 text-center text-xs text-slate-500">
+    Built for CompTIA CySA+ v4 exam preparation • Analyze defensively
+  </footer>
+
+  <!-- JavaScript Quiz Logic -->
+  <script>
+    // =========================================================================
+    // QUESTION BANK (15 realistic CySA+ script analysis questions)
+    // =========================================================================
+    const QUESTIONS = [
+      // --- PowerShell (4) ---
+      {
+        id: 1,
+        category: "PowerShell",
+        filename: "event_triage.ps1",
+        prompt: "A SOC analyst runs the following PowerShell command on a Windows domain controller. What is it searching for?",
+        code: `<span class="tok-fn">Get-WinEvent</span> <span class="tok-flag">-FilterHashtable</span> @{
+    LogName   = <span class="tok-str">'Security'</span>
+    ID        = <span class="tok-num">4625</span>
+    StartTime = (<span class="tok-fn">Get-Date</span>).<span class="tok-fn">AddHours</span>(<span class="tok-num">-1</span>)
+} | <span class="tok-fn">Select-Object</span> TimeCreated, Message <span class="tok-flag">-First</span> <span class="tok-num">20</span>`,
+        options: [
+          "The 20 most recent failed logon attempts in the past hour",
+          "The 20 most recent successful RDP logons in the past hour",
+          "Accounts created or added to the Domain Admins group in the past hour",
+          "PowerShell script block execution errors from the past 20 hours"
+        ],
+        answer: 0,
+        explanation: "Event ID 4625 in the Windows Security log records failed logon attempts (4624 is successful). <code>-FilterHashtable</code> filters efficiently at the source for events created within the last hour via <code>(Get-Date).AddHours(-1)</code>, helping analysts quickly spot brute-force or password-spraying activity."
+      },
+      {
+        id: 2,
+        category: "PowerShell",
+        filename: "net_hunt.ps1",
+        prompt: "What does this PowerShell pipeline help an analyst identify during incident response?",
+        code: `<span class="tok-fn">Get-NetTCPConnection</span> <span class="tok-flag">-State</span> Established |
+  <span class="tok-fn">Select-Object</span> LocalAddress, LocalPort, RemoteAddress, RemotePort,
+    @{Name=<span class="tok-str">'Process'</span>; Expression={(<span class="tok-fn">Get-Process</span> <span class="tok-flag">-Id</span> $_.OwningProcess).Name}} |
+  <span class="tok-fn">Format-Table</span> <span class="tok-flag">-AutoSize</span>`,
+        options: [
+          "Active outbound/inbound TCP connections mapped to their owning process names",
+          "Firewall rules that are currently blocking established TCP sessions",
+          "Listening UDP ports associated with unpatched Windows services",
+          "DNS cache entries resolved by background system processes"
+        ],
+        answer: 0,
+        explanation: "<code>Get-NetTCPConnection -State Established</code> lists active TCP sessions. The calculated property uses <code>OwningProcess</code> with <code>Get-Process -Id</code> to resolve each PID to a human-readable process name—essential for spotting suspicious C2 beaconing or living-off-the-land network connections."
+      },
+      {
+        id: 3,
+        category: "PowerShell",
+        filename: "alert_review.ps1",
+        prompt: "An EDR alert flags this command line on a user workstation. What behavior does it indicate?",
+        code: `powershell.exe <span class="tok-flag">-NoP</span> <span class="tok-flag">-NonI</span> <span class="tok-flag">-W</span> Hidden <span class="tok-flag">-Enc</span> ZQB2AGkAbABzAGMAcgBpAHAAdAAuAHAAcwA=`,
+        options: [
+          "Execution of a hidden, Base64-encoded PowerShell command",
+          "Automated installation of a signed Windows security patch",
+          "Enabling PowerShell script block logging for compliance auditing",
+          "Exporting encrypted BitLocker recovery keys to Active Directory"
+        ],
+        answer: 0,
+        explanation: "The flags <code>-NoP</code> (NoProfile), <code>-NonI</code> (NonInteractive), <code>-W Hidden</code> (hidden window), and <code>-Enc</code> (EncodedCommand) are classic indicators of obfuscated execution. Analysts should decode the Base64 string (UTF-16LE) in a safe environment to inspect the underlying intent."
+      },
+      {
+        id: 4,
+        category: "PowerShell",
+        filename: "task_audit.ps1",
+        prompt: "Why would a cybersecurity analyst execute the following script across endpoints?",
+        code: `<span class="tok-fn">Get-ScheduledTask</span> |
+  <span class="tok-fn">Where-Object</span> { $_.State <span class="tok-op">-ne</span> <span class="tok-str">'Disabled'</span> <span class="tok-op">-and</span> $_.TaskPath <span class="tok-op">-notlike</span> <span class="tok-str">'\Microsoft\*'</span> } |
+  <span class="tok-fn">Select-Object</span> TaskName, TaskPath, @{N=<span class="tok-str">'Action'</span>;E={$_.Actions.Execute}}`,
+        options: [
+          "To hunt for non-Microsoft scheduled tasks that may provide persistence",
+          "To disable all native Windows maintenance and update tasks",
+          "To check which Active Directory accounts have expired passwords",
+          "To remove temporary files created by third-party installers"
+        ],
+        answer: 0,
+        explanation: "Attackers frequently use scheduled tasks for persistence. Filtering out disabled tasks and the standard <code>\\Microsoft\\*</code> path narrows results down to third-party or custom tasks, exposing the executable path (<code>Actions.Execute</code>) for quick triage."
+      },
+
+      // --- Bash (4) ---
+      {
+        id: 5,
+        category: "Bash",
+        filename: "auth_triage.sh",
+        prompt: "What does this Linux command pipeline output when run against an authentication log?",
+        code: `<span class="tok-fn">grep</span> <span class="tok-str">"Failed password"</span> /var/log/auth.log |
+  <span class="tok-fn">awk</span> <span class="tok-str">'{print $(NF-3)}'</span> |
+  <span class="tok-fn">sort</span> | <span class="tok-fn">uniq</span> <span class="tok-flag">-c</span> | <span class="tok-fn">sort</span> <span class="tok-flag">-nr</span> | <span class="tok-fn">head</span> <span class="tok-flag">-n</span> <span class="tok-num">10</span>`,
+        options: [
+          "The top 10 source IP addresses with the most failed SSH password attempts",
+          "The last 10 users who successfully logged in using SSH keys",
+          "The 10 most frequently guessed usernames in /etc/passwd",
+          "A real-time stream of firewall drops on port 22"
+        ],
+        answer: 0,
+        explanation: "<code>grep</code> filters for failed password lines, <code>awk '{print $(NF-3)}'</code> extracts the fourth field from the end (typically the source IP in OpenSSH logs), and <code>sort | uniq -c | sort -nr</code> counts and ranks the top offenders in descending numerical order."
+      },
+      {
+        id: 6,
+        category: "Bash",
+        filename: "priv_esc_check.sh",
+        prompt: "A Linux administrator runs this command during a security audit. What is it looking for?",
+        code: `<span class="tok-fn">find</span> / <span class="tok-flag">-perm</span> <span class="tok-num">-4000</span> <span class="tok-flag">-type</span> f <span class="tok-num">2</span>>/dev/null`,
+        options: [
+          "Regular files with the SUID bit set, which run with the file owner's privileges",
+          "World-writable directories located inside /tmp and /var",
+          "Hidden configuration files modified within the last 40 minutes",
+          "Broken symbolic links pointing to non-existent kernel modules"
+        ],
+        answer: 0,
+        explanation: "Permission mode <code>-4000</code> matches files with the Set User ID (SUID) bit enabled. While some SUID binaries (like <code>passwd</code>) are normal, unexpected SUID executables owned by root represent a major privilege escalation risk."
+      },
+      {
+        id: 7,
+        category: "Bash",
+        filename: "port_check.sh",
+        prompt: "What information does this command return on a Linux server?",
+        code: `<span class="tok-fn">ss</span> <span class="tok-flag">-tulnp</span>`,
+        options: [
+          "All listening TCP and UDP sockets with numeric ports and owning processes",
+          "Active SSH sessions and their idle timeout durations",
+          "A history of all outbound DNS queries made since the last reboot",
+          "The current routing table and ARP cache entries"
+        ],
+        answer: 0,
+        explanation: "<code>ss</code> is the modern replacement for <code>netstat</code>. Its flags mean: <code>-t</code> (TCP), <code>-u</code> (UDP), <code>-l</code> (listening), <code>-n</code> (numeric addresses/ports), and <code>-p</code> (show process using the socket)."
+      },
+      {
+        id: 8,
+        category: "Bash",
+        filename: "decode_string.sh",
+        prompt: "An analyst finds an obfuscated string in a suspicious cron job and runs this command. What is the goal?",
+        code: `<span class="tok-fn">echo</span> <span class="tok-str">"Y3VybCBodHRwOi8vZXZpbC5leGFtcGxlL2NoZWNrLnNo"</span> | <span class="tok-fn">base64</span> <span class="tok-flag">-d</span>`,
+        options: [
+          "To safely decode the Base64 string into plaintext for inspection",
+          "To execute the remote script immediately inside a sandbox",
+          "To compute the SHA-256 hash of the string for threat intel lookup",
+          "To URL-encode the payload so it bypasses a WAF"
+        ],
+        answer: 0,
+        explanation: "Piping to <code>base64 -d</code> only decodes the string and prints it to stdout without executing it—making it a safe, common triage step when investigating encoded commands in cron jobs, scripts, or logs."
+      },
+
+      // --- Python (4) ---
+      {
+        id: 9,
+        category: "Python",
+        filename: "file_hash.py",
+        prompt: "What is the primary security function of this Python snippet?",
+        code: `<span class="tok-kw">import</span> hashlib
+
+<span class="tok-kw">with</span> <span class="tok-fn">open</span>(<span class="tok-str">"sample.bin"</span>, <span class="tok-str">"rb"</span>) <span class="tok-kw">as</span> f:
+    digest = hashlib.<span class="tok-fn">sha256</span>(f.<span class="tok-fn">read</span>()).<span class="tok-fn">hexdigest</span>()
+<span class="tok-fn">print</span>(digest)`,
+        options: [
+          "Generates the SHA-256 cryptographic hash of a file for integrity or IOC checks",
+          "Encrypts the binary file using AES-256 before quarantining it",
+          "Extracts printable ASCII strings from an unknown executable",
+          "Compresses the file into a password-protected archive"
+        ],
+        answer: 0,
+        explanation: "Opening the file in binary read mode (<code>\"rb\"</code>) and passing its bytes to <code>hashlib.sha256()</code> computes a SHA-256 digest. Analysts use file hashes to verify integrity and query threat intelligence platforms for known malware."
+      },
+      {
+        id: 10,
+        category: "Python",
+        filename: "ioc_parse.py",
+        prompt: "What does this Python script accomplish when processing exported firewall logs?",
+        code: `<span class="tok-kw">import</span> csv
+
+<span class="tok-kw">with</span> <span class="tok-fn">open</span>(<span class="tok-str">"firewall.csv"</span>) <span class="tok-kw">as</span> f:
+    <span class="tok-kw">for</span> row <span class="tok-kw">in</span> csv.<span class="tok-fn">DictReader</span>(f):
+        <span class="tok-kw">if</span> row[<span class="tok-str">"action"</span>] == <span class="tok-str">"DENY"</span> <span class="tok-kw">and</span> row[<span class="tok-str">"dst_port"</span>] == <span class="tok-str">"445"</span>:
+            <span class="tok-fn">print</span>(row[<span class="tok-str">"src_ip"</span>], row[<span class="tok-str">"timestamp"</span>])`,
+        options: [
+          "Filters denied SMB traffic (port 445) and prints the source IP and timestamp",
+          "Blocks all future SMB traffic from the listed source IP addresses",
+          "Converts firewall CSV logs into JSON format for SIEM ingestion",
+          "Calculates the total bytes transferred over port 445 per host"
+        ],
+        answer: 0,
+        explanation: "<code>csv.DictReader</code> reads each row as a dictionary keyed by column header. Checking for <code>DENY</code> on port <code>445</code> (SMB) helps analysts spot blocked lateral movement or ransomware scanning attempts."
+      },
+      {
+        id: 11,
+        category: "Python",
+        filename: "port_check.py",
+        prompt: "What network activity does this Python snippet perform?",
+        code: `<span class="tok-kw">import</span> socket
+
+<span class="tok-kw">for</span> port <span class="tok-kw">in</span> [<span class="tok-num">22</span>, <span class="tok-num">80</span>, <span class="tok-num">443</span>, <span class="tok-num">3389</span>]:
+    s = socket.<span class="tok-fn">socket</span>(socket.AF_INET, socket.SOCK_STREAM)
+    s.<span class="tok-fn">settimeout</span>(<span class="tok-num">1</span>)
+    <span class="tok-kw">if</span> s.<span class="tok-fn">connect_ex</span>((<span class="tok-str">"10.0.1.50"</span>, port)) == <span class="tok-num">0</span>:
+        <span class="tok-fn">print</span>(<span class="tok-str">f"Port {port} open"</span>)
+    s.<span class="tok-fn">close</span>()`,
+        options: [
+          "Performs a basic TCP connect scan against four common service ports",
+          "Sniffs live network packets on ports 22, 80, 443, and 3389",
+          "Establishes a persistent reverse shell to 10.0.1.50",
+          "Performs a UDP traceroute to determine network hop count"
+        ],
+        answer: 0,
+        explanation: "<code>SOCK_STREAM</code> specifies TCP, and <code>connect_ex()</code> returns <code>0</code> if the three-way handshake succeeds. This checks whether SSH (22), HTTP (80), HTTPS (443), or RDP (3389) are open on the target host."
+      },
+      {
+        id: 12,
+        category: "Python",
+        filename: "ti_lookup.py",
+        prompt: "How is a SOC analyst using the following Python code?",
+        code: `<span class="tok-kw">import</span> requests
+
+headers = {<span class="tok-str">"x-apikey"</span>: API_KEY}
+r = requests.<span class="tok-fn">get</span>(<span class="tok-str">f"https://ti.example.com/api/v3/ips/{ip}"</span>, headers=headers)
+data = r.<span class="tok-fn">json</span>()
+<span class="tok-fn">print</span>(data[<span class="tok-str">"data"</span>][<span class="tok-str">"reputation_score"</span>])`,
+        options: [
+          "Querying a threat intelligence API to enrich an IP address with a reputation score",
+          "Submitting an internal firewall configuration for cloud backup",
+          "Performing a brute-force login attack against a web portal",
+          "Downloading a Python package from an unverified repository"
+        ],
+        answer: 0,
+        explanation: "This snippet performs automated IOC enrichment via a REST API using an API key header, parses the JSON response, and prints the IP's reputation score—a common SOAR or triage automation task."
+      },
+
+      // --- CLI / Network & SQL (3) ---
+      {
+        id: 13,
+        category: "CLI / Network",
+        filename: "nmap_scan.sh",
+        prompt: "What type of scan does this Nmap command execute against the 192.168.10.0/24 subnet?",
+        code: `<span class="tok-fn">nmap</span> <span class="tok-flag">-sS</span> <span class="tok-flag">-sV</span> <span class="tok-flag">-p</span> <span class="tok-num">22,80,443,445</span> <span class="tok-flag">-T4</span> 192.168.10.0/24`,
+        options: [
+          "A fast TCP SYN stealth scan with service/version detection on four specific ports",
+          "A full UDP port scan that attempts OS fingerprinting and vulnerability exploitation",
+          "A passive ARP discovery sweep that sends no TCP packets",
+          "An aggressive decoy scan that spoofs 4 random source IP addresses"
+        ],
+        answer: 0,
+        explanation: "<code>-sS</code> performs a TCP SYN (half-open) scan, <code>-sV</code> probes open ports to identify service versions, <code>-p</code> limits the scan to ports 22, 80, 443, and 445, and <code>-T4</code> sets an aggressive timing template for faster execution."
+      },
+      {
+        id: 14,
+        category: "CLI / Network",
+        filename: "waf_alert.sql",
+        prompt: "A web application firewall logs the following input in a login form parameter. What attack is being attempted?",
+        code: `<span class="tok-str">203.0.113.18 - - [28/Dec/2026:15:10:04 -0500] "GET /products.php?id=10 HTTP/1.1" 200 2450
+203.0.113.18 - - [28/Dec/2026:15:10:09 -0500] "GET /products.php?id=10%27%20OR%201=1-- HTTP/1.1" 200 18940
+203.0.113.18 - - [28/Dec/2026:15:10:15 -0500] "GET /products.php?id=10%20UNION%20SELECT%20null,null-- HTTP/1.1" 500 512</span>`,
+        options: [
+          "Normal product catalog pagination by an automated search engine crawler",
+		  "Active SQL injection probing attempting to manipulate database queries via URL-encoded input",
+		  "A Cross-Site Scripting (XSS) payload targeting client-side session cookies",
+		  "A routine health check from an internal load balancer"
+        ],
+        answer: 1,
+        explanation: "The URL-encoded single quote (%27), tautology (OR 1=1), comment (--), and UNION SELECT keywords—paired with a large jump in response size (2,450 to 18,940 bytes) followed by an HTTP 500 error—indicate SQL injection probing against the id parameter."
+      },
+      {
+        id: 15,
+        category: "CLI / Network",
+        filename: "siem_query.sql",
+        prompt: "What is the purpose of this SQL query when run against a centralized security event table?",
+        code: `<span class="tok-kw">SELECT</span> src_ip, <span class="tok-fn">COUNT</span>(*) <span class="tok-kw">AS</span> hits
+<span class="tok-kw">FROM</span> web_access_logs
+<span class="tok-kw">WHERE</span> status_code = <span class="tok-num">404</span>
+<span class="tok-kw">GROUP BY</span> src_ip
+<span class="tok-kw">HAVING</span> <span class="tok-fn">COUNT</span>(*) > <span class="tok-num">100</span>
+<span class="tok-kw">ORDER BY</span> hits <span class="tok-kw">DESC</span>;`,
+        options: [
+          "Identifies source IPs generating over 100 HTTP 404 errors (possible web scanning)",
+          "Lists web pages that successfully returned data over 100 times",
+          "Deletes duplicate log entries from clients that hit missing URLs",
+          "Calculates the average response size of all 404 errors"
+        ],
+        answer: 0,
+        explanation: "A high volume of HTTP 404 (Not Found) responses from a single source IP strongly indicates automated directory busting, web vulnerability scanning, or reconnaissance. <code>HAVING COUNT(*) > 100</code> filters for the noisiest sources."
+      }
+    ];
+
+    // Category Metadata & Badge Styling
+    const CATEGORY_META = {
+      "All": {
+        label: "All Categories",
+        desc: "15 mixed questions",
+        badgeClass: "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
+      },
+      "PowerShell": {
+        label: "PowerShell",
+        desc: "Windows & Event Logs",
+        badgeClass: "bg-blue-500/15 text-blue-300 border-blue-500/30"
+      },
+      "Bash": {
+        label: "Bash",
+        desc: "Linux & Auth Logs",
+        badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+      },
+      "Python": {
+        label: "Python",
+        desc: "Hashing, IOCs & APIs",
+        badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/30"
+      },
+      "CLI / Network": {
+        label: "CLI / Network",
+        desc: "Nmap & SQL Queries",
+        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30"
+      }
+    };
+
+    // Quiz State
+    let selectedCategory = "All";
+    let activeQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+    let categoryStats = {}; // { [cat]: { correct, total } }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    function initCategoryFilters() {
+      const container = document.getElementById("category-filters");
+      container.innerHTML = "";
+      Object.keys(CATEGORY_META).forEach(cat => {
+        const count = cat === "All"
+          ? QUESTIONS.length
+          : QUESTIONS.filter(q => q.category === cat).length;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.category = cat;
+        btn.onclick = () => selectCategory(cat);
+        btn.className = "cat-btn text-left p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-0.5";
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-semibold">${CATEGORY_META[cat].label}</span>
+            <span class="text-[11px] font-mono opacity-80">${count}</span>
+          </div>
+          <span class="text-[11px] opacity-70 truncate">${CATEGORY_META[cat].desc}</span>
+        `;
+        container.appendChild(btn);
+      });
+      updateCategoryFilterStyles();
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      updateCategoryFilterStyles();
+    }
+
+    function updateCategoryFilterStyles() {
+      document.querySelectorAll(".cat-btn").forEach(btn => {
+        const isSelected = btn.dataset.category === selectedCategory;
+        if (isSelected) {
+          btn.className = "cat-btn text-left p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-0.5 bg-cyan-500/15 border-cyan-400 text-white shadow-md shadow-cyan-500/10";
+        } else {
+          btn.className = "cat-btn text-left p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-0.5 bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200";
+        }
+      });
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // =========================================================================
+    // QUIZ FLOW
+    // =========================================================================
+    function startQuiz() {
+      const shouldShuffle = document.getElementById("shuffle-toggle").checked;
+      let pool = selectedCategory === "All"
+        ? [...QUESTIONS]
+        : QUESTIONS.filter(q => q.category === selectedCategory);
+
+      if (shouldShuffle) {
+        pool = shuffleArray(pool);
+      }
+
+      // Prepare option order while preserving correct answer reference
+      activeQuestions = pool.map(q => {
+        const indexedOptions = q.options.map((text, idx) => ({
+          text,
+          isCorrect: idx === q.answer
+        }));
+        return {
+          ...q,
+          preparedOptions: shouldShuffle ? shuffleArray(indexedOptions) : indexedOptions
+        };
+      });
+
+      currentIndex = 0;
+      score = 0;
+      answered = false;
+      categoryStats = {};
+
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("results-screen").classList.add("hidden");
+      document.getElementById("quiz-screen").classList.remove("hidden");
+
+      const scorePill = document.getElementById("header-score-pill");
+      scorePill.classList.remove("hidden");
+      scorePill.classList.add("flex");
+      updateHeaderScore();
+
+      renderQuestion();
+    }
+
+    function retakeQuiz(forceShuffle) {
+      document.getElementById("shuffle-toggle").checked = Boolean(forceShuffle);
+      startQuiz();
+    }
+
+    function returnToStart() {
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("results-screen").classList.add("hidden");
+      document.getElementById("start-screen").classList.remove("hidden");
+
+      const scorePill = document.getElementById("header-score-pill");
+      scorePill.classList.add("hidden");
+      scorePill.classList.remove("flex");
+    }
+
+    function updateHeaderScore() {
+      document.getElementById("live-score").textContent = score;
+      document.getElementById("live-total").textContent = activeQuestions.length;
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const q = activeQuestions[currentIndex];
+      const total = activeQuestions.length;
+
+      // Update progress & meta
+      document.getElementById("question-counter").textContent = `Question ${currentIndex + 1} of ${total}`;
+      const progressPct = ((currentIndex) / total) * 100;
+      document.getElementById("progress-bar").style.width = `${progressPct}%`;
+
+      const badge = document.getElementById("category-badge");
+      badge.textContent = q.category;
+      badge.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold border ${CATEGORY_META[q.category].badgeClass}`;
+
+      document.getElementById("question-prompt").textContent = q.prompt;
+      document.getElementById("terminal-filename").textContent = q.filename;
+      document.getElementById("code-block").innerHTML = q.code;
+
+      // Reset feedback & navigation
+      document.getElementById("feedback-box").classList.add("hidden");
+      document.getElementById("next-btn").classList.add("hidden");
+      document.getElementById("next-btn").classList.remove("inline-flex");
+      document.getElementById("hint-text").textContent = "Select an option to verify your analysis.";
+      document.getElementById("copy-btn").querySelector("span").textContent = "Copy";
+
+      // Render Options
+      const optionsContainer = document.getElementById("options-container");
+      optionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+
+      q.preparedOptions.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => selectAnswer(idx);
+        btn.className = "option-btn w-full text-left p-4 rounded-xl border border-slate-700/90 bg-slate-950/50 hover:bg-slate-800/80 hover:border-cyan-500/50 transition-all flex items-start gap-3.5 cursor-pointer group";
+        btn.innerHTML = `
+          <span class="opt-letter w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 group-hover:border-cyan-500/50 group-hover:text-cyan-300 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+            ${letters[idx]}
+          </span>
+          <span class="text-sm sm:text-[15px] text-slate-200 leading-snug">${opt.text}</span>
+        `;
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(selectedIdx) {
+      if (answered) return;
+      answered = true;
+
+      const q = activeQuestions[currentIndex];
+      const isCorrect = q.preparedOptions[selectedIdx].isCorrect;
+
+      // Update stats
+      if (!categoryStats[q.category]) {
+        categoryStats[q.category] = { correct: 0, total: 0 };
+      }
+      categoryStats[q.category].total += 1;
+      if (isCorrect) {
+        score += 1;
+        categoryStats[q.category].correct += 1;
+      }
+      updateHeaderScore();
+
+      // Advance progress bar to include current question
+      document.getElementById("progress-bar").style.width = `${((currentIndex + 1) / activeQuestions.length) * 100}%`;
+
+      // Highlight options
+      const buttons = document.querySelectorAll(".option-btn");
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove("cursor-pointer", "hover:bg-slate-800/80", "hover:border-cyan-500/50");
+        const opt = q.preparedOptions[idx];
+        const letterEl = btn.querySelector(".opt-letter");
+
+        if (opt.isCorrect) {
+          btn.classList.add("bg-emerald-500/10", "border-emerald-500/70");
+          btn.classList.remove("bg-slate-950/50", "border-slate-700/90");
+          letterEl.className = "opt-letter w-7 h-7 rounded-lg bg-emerald-500 text-slate-950 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5";
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.classList.add("bg-rose-500/10", "border-rose-500/70");
+          btn.classList.remove("bg-slate-950/50", "border-slate-700/90");
+          letterEl.className = "opt-letter w-7 h-7 rounded-lg bg-rose-500 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5";
+        } else {
+          btn.classList.add("opacity-50");
+        }
+      });
+
+      // Show Analyst Explanation
+      const feedbackBox = document.getElementById("feedback-box");
+      const feedbackIcon = document.getElementById("feedback-icon");
+      const feedbackTitle = document.getElementById("feedback-title");
+      const feedbackText = document.getElementById("feedback-text");
+
+      if (isCorrect) {
+        feedbackBox.className = "mt-6 rounded-xl p-4 sm:p-5 border border-emerald-500/40 bg-emerald-500/10 animate-fade-in";
+        feedbackIcon.innerHTML = `<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        feedbackTitle.textContent = "Correct — Analyst Explanation";
+        feedbackTitle.className = "text-sm sm:text-base font-bold mb-1 text-emerald-300";
+      } else {
+        feedbackBox.className = "mt-6 rounded-xl p-4 sm:p-5 border border-rose-500/40 bg-rose-500/10 animate-fade-in";
+        feedbackIcon.innerHTML = `<svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        feedbackTitle.textContent = "Incorrect — Analyst Explanation";
+        feedbackTitle.className = "text-sm sm:text-base font-bold mb-1 text-rose-300";
+      }
+      feedbackText.innerHTML = q.explanation;
+
+      // Show Next button
+      const nextBtn = document.getElementById("next-btn");
+      const nextLabel = document.getElementById("next-btn-label");
+      nextLabel.textContent = currentIndex === activeQuestions.length - 1 ? "View Results" : "Next Question";
+      nextBtn.classList.remove("hidden");
+      nextBtn.classList.add("inline-flex");
+      document.getElementById("hint-text").textContent = isCorrect ? "Nice catch! Ready for the next snippet?" : "Review the key flags above before continuing.";
+    }
+
+    function nextQuestion() {
+      if (currentIndex < activeQuestions.length - 1) {
+        currentIndex += 1;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("results-screen").classList.remove("hidden");
+
+      const total = activeQuestions.length;
+      const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+      const passed = pct >= 75;
+
+      document.getElementById("result-score").textContent = `${score} / ${total}`;
+      document.getElementById("result-percent").textContent = `${pct}%`;
+
+      const badge = document.getElementById("readiness-badge");
+      const statusEl = document.getElementById("result-status");
+      const subtitleEl = document.getElementById("results-subtitle");
+
+      if (passed) {
+        badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-4 border bg-emerald-500/15 text-emerald-300 border-emerald-500/40";
+        badge.textContent = "Pass Ready (75%+ Benchmark)";
+        statusEl.textContent = "Exam Ready";
+        statusEl.className = "text-xl font-bold mt-1.5 text-emerald-400";
+        subtitleEl.textContent = "Strong script triage skills. Keep practicing to lock in your speed for exam day.";
+      } else {
+        badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-4 border bg-amber-500/15 text-amber-300 border-amber-500/40";
+        badge.textContent = "Needs Review (< 75% Benchmark)";
+        statusEl.textContent = "Keep Practicing";
+        statusEl.className = "text-xl font-bold mt-1.5 text-amber-400";
+        subtitleEl.textContent = "Focus on the categories below and retake the quiz to build your confidence.";
+      }
+
+      // Render Category Breakdown
+      const breakdown = document.getElementById("category-breakdown");
+      breakdown.innerHTML = "";
+      Object.keys(categoryStats).forEach(cat => {
+        const { correct, total: catTotal } = categoryStats[cat];
+        const catPct = Math.round((correct / catTotal) * 100);
+        const barColor = catPct >= 75 ? "bg-emerald-500" : catPct >= 50 ? "bg-amber-500" : "bg-rose-500";
+
+        const row = document.createElement("div");
+        row.className = "bg-slate-950/60 border border-slate-800 rounded-xl p-4";
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-sm mb-2">
+            <span class="font-semibold text-white">${cat}</span>
+            <span class="font-mono text-xs text-slate-300">${correct} / ${catTotal} (${catPct}%)</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${catPct}%"></div>
+          </div>
+        `;
+        breakdown.appendChild(row);
+      });
+    }
+
+    // Copy snippet using execCommand for iframe compatibility
+    function copySnippet() {
+      const text = document.getElementById("code-block").innerText;
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        const span = document.getElementById("copy-btn").querySelector("span");
+        span.textContent = "Copied!";
+        setTimeout(() => { span.textContent = "Copy"; }, 1800);
+      } catch (err) {
+        console.error("Copy failed:", err);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Initialize UI on load
+    initCategoryFilters();
+  </script>
+</body>
+</html>
